@@ -1,0 +1,148 @@
+/* ==========================================================================
+   AgentForge Design Tokens
+   Editorial-Tech Engineering Academy (Dark default + Light theme)
+   ========================================================================== */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surface hierarchy */
+  --bg-page: #0b0d13;
+  --bg-surface: #11141d;
+  --bg-elevated: #171c28;
+  --bg-hover: #1e2434;
+  --bg-code: #0d1018;
+  --bg-glass: rgba(17, 20, 29, 0.82);
+
+  /* Borders */
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-accent: rgba(124, 131, 255, 0.36);
+
+  /* Typography colors */
+  --text-primary: #f1f5f9;
+  --text-secondary: #a3afc4;
+  --text-muted: #6e7b94;
+  --text-code: #dbe4ff;
+  --text-on-accent: #ffffff;
+
+  /* Brand & semantic accents */
+  --accent: #6c72ff;
+  --accent-hover: #8086ff;
+  --accent-text: #959bff;
+  --accent-soft: rgba(108, 114, 255, 0.15);
+  --accent-glow: rgba(108, 114, 255, 0.24);
+
+  --success: #10b981;
+  --success-text: #34d399;
+  --success-soft: rgba(16, 185, 129, 0.14);
+
+  --warning: #f59e0b;
+  --warning-text: #fbbf24;
+  --warning-soft: rgba(245, 158, 11, 0.14);
+
+  --danger: #f43f5e;
+  --danger-text: #fb7185;
+  --danger-soft: rgba(244, 63, 94, 0.14);
+
+  --info: #38bdf8;
+  --info-text: #7dd3fc;
+  --info-soft: rgba(56, 189, 248, 0.14);
+
+  /* Gradients */
+  --gradient-hero: linear-gradient(135deg, rgba(108, 114, 255, 0.16) 0%, rgba(56, 189, 248, 0.08) 55%, rgba(17, 20, 29, 0.4) 100%);
+  --gradient-accent: linear-gradient(135deg, #6c72ff 0%, #4f46e5 100%);
+
+  /* Elevation */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --shadow-md: 0 10px 28px -6px rgba(0, 0, 0, 0.55), 0 4px 12px -2px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 20px 44px -10px rgba(0, 0, 0, 0.7);
+  --focus-ring: 0 0 0 3px rgba(108, 114, 255, 0.35);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surface hierarchy */
+  --bg-page: #f6f7fb;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f1f4f9;
+  --bg-hover: #e8ecf5;
+  --bg-code: #f3f5fa;
+  --bg-glass: rgba(255, 255, 255, 0.86);
+
+  /* Borders */
+  --border: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.18);
+  --border-accent: rgba(79, 70, 229, 0.32);
+
+  /* Typography colors */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-code: #1e293b;
+  --text-on-accent: #ffffff;
+
+  /* Brand & semantic accents */
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-text: #4338ca;
+  --accent-soft: rgba(79, 70, 229, 0.1);
+  --accent-glow: rgba(79, 70, 229, 0.16);
+
+  --success: #059669;
+  --success-text: #047857;
+  --success-soft: rgba(5, 150, 105, 0.11);
+
+  --warning: #d97706;
+  --warning-text: #b45309;
+  --warning-soft: rgba(217, 119, 6, 0.11);
+
+  --danger: #e11d48;
+  --danger-text: #be123c;
+  --danger-soft: rgba(225, 29, 72, 0.1);
+
+  --info: #0284c7;
+  --info-text: #0369a1;
+  --info-soft: rgba(2, 132, 199, 0.1);
+
+  /* Gradients */
+  --gradient-hero: linear-gradient(135deg, rgba(79, 70, 229, 0.08) 0%, rgba(14, 165, 233, 0.06) 55%, rgba(255, 255, 255, 0.9) 100%);
+  --gradient-accent: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+
+  /* Elevation */
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 10px 24px -6px rgba(15, 23, 42, 0.1), 0 4px 10px -2px rgba(15, 23, 42, 0.05);
+  --shadow-lg: 0 20px 40px -10px rgba(15, 23, 42, 0.14);
+  --focus-ring: 0 0 0 3px rgba(79, 70, 229, 0.24);
+}
+
+/* Shared Geometry, Typography & Motion Tokens */
+:root {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  --topbar-height: 60px;
+  --sidebar-width: 248px;
+  --content-max-width: 1180px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast: 150ms var(--ease-out);
+  --transition-base: 220ms var(--ease-out);
+}

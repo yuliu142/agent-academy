@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#171c2b"/>
+      <stop offset="100%" stop-color="#0b0d13"/>
+    </linearGradient>
+    <linearGradient id="emblem-grad" x1="96" y1="84" x2="416" y2="428" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8086ff"/>
+      <stop offset="52%" stop-color="#6c72ff"/>
+      <stop offset="100%" stop-color="#4f46e5"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="46%" r="48%">
+      <stop offset="0%" stop-color="#6c72ff" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#6c72ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Rounded-square app icon backdrop -->
+  <rect width="512" height="512" rx="112" fill="url(#bg-grad)"/>
+  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+  <rect x="12" y="12" width="488" height="488" rx="100" stroke="#ffffff" stroke-opacity="0.08" stroke-width="2"/>
+
+  <!-- AgentForge badge tile -->
+  <rect x="86" y="86" width="340" height="340" rx="84" fill="url(#emblem-grad)"/>
+  <rect x="88" y="88" width="336" height="336" rx="82" stroke="#ffffff" stroke-opacity="0.22" stroke-width="3"/>
+
+  <!-- Geometric hexagonal Agent core emblem -->
+  <path d="M256 142L354 198.5V311.5L256 368L158 311.5V198.5L256 142Z" stroke="#ffffff" stroke-width="20" stroke-linejoin="round"/>
+  <path d="M256 196L305 224.5V281.5L256 310L207 281.5V224.5L256 196Z" fill="#ffffff" fill-opacity="0.95"/>
+  <path d="M256 142V196M354 198.5L305 224.5M158 198.5L207 224.5M256 310V368" stroke="#ffffff" stroke-width="16" stroke-linecap="round"/>
+</svg>

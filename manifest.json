@@ -1,0 +1,20 @@
+{
+  "name": "AgentForge · AI Agent 转型实战营",
+  "short_name": "AgentForge",
+  "description": "面向传统开发者的 AI Agent 工程师转型实战营 — LLM、Tool Use、MCP、RAG、Memory 与 Multi-Agent 系统实战。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#0b0e14",
+  "background_color": "#0b0d13",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
