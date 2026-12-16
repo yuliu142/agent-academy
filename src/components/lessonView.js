@@ -543,23 +543,37 @@ export function renderLessonView(container, ctx, params = {}) {
       quizSubmitted && lastQuizResult
         ? `
           <div class="af-quiz-banner ${lastQuizResult.passed ? 'is-pass' : ''}">
-            <div>
-              <strong style="color: var(--text-primary); font-size: 1rem;">
-                本次得分：${lastQuizResult.score} / ${lastQuizResult.total}
-              </strong>
-              <span style="margin-left: 10px; font-size: 0.88rem; color: var(--text-secondary);">
-                ${
-                  lastQuizResult.score === lastQuizResult.total
-                    ? '满分通过！核心知识点已扎实掌握。'
-                    : lastQuizResult.passed
-                      ? '测验通过！建议复盘错题解析以加深理解。'
-                      : '暂未达到及格线，可结合解析复盘后重新挑战。'
-                }
-              </span>
+            <div class="stack" style="gap: 4px;">
+              <div>
+                <strong style="color: var(--text-primary); font-size: 1rem;">
+                  本次得分：${lastQuizResult.score} / ${lastQuizResult.total}
+                </strong>
+                <span style="margin-left: 10px; font-size: 0.88rem; color: var(--text-secondary);">
+                  ${
+                    lastQuizResult.score === lastQuizResult.total
+                      ? '满分通过！核心知识点已扎实掌握。'
+                      : lastQuizResult.passed
+                        ? '测验通过！建议复盘错题解析以加深理解。'
+                        : '暂未达到及格线，可结合解析复盘后重新挑战。'
+                  }
+                </span>
+              </div>
+              ${
+                lastQuizResult.wrongCount > 0
+                  ? `<div style="font-size: 0.82rem; color: var(--text-secondary);">${lastQuizResult.wrongCount} 道答错题目已自动收录至学习总览的「错题复盘区」，便于集中强化。</div>`
+                  : ''
+              }
             </div>
-            <button type="button" class="btn btn-secondary btn-sm" data-action="retake-quiz">
-              重新作答
-            </button>
+            <div class="row" style="gap: 8px;">
+              ${
+                lastQuizResult.wrongCount > 0
+                  ? `<button type="button" class="btn btn-ghost btn-sm" data-action="go-mistakes">查看错题复盘</button>`
+                  : ''
+              }
+              <button type="button" class="btn btn-secondary btn-sm" data-action="retake-quiz">
+                重新作答
+              </button>
+            </div>
           </div>
         `
         : '';
@@ -930,28 +944,44 @@ export function renderLessonView(container, ctx, params = {}) {
         }
 
         let score = 0;
-        questions.forEach((q) => {
-          if (selectedQuizAnswers[q.id] === q.answerIndex) score += 1;
+        const results = questions.map((q) => {
+          const chosenIndex = selectedQuizAnswers[q.id];
+          const isCorrect = chosenIndex === q.answerIndex;
+          if (isCorrect) score += 1;
+          return { quizId: q.id, isCorrect, chosenIndex };
         });
         const total = questions.length;
+        const wrongCount = total - score;
         const passed = total > 0 && score / total >= 0.6;
 
         const prevXp = store.getStats().xp;
         store.saveQuizScore(course.id, score, total);
+        if (typeof store.recordQuizAttempt === 'function') {
+          store.recordQuizAttempt(course.id, results);
+        }
         const deltaXp = store.getStats().xp - prevXp;
 
         quizSubmitted = true;
-        lastQuizResult = { score, total, passed };
+        lastQuizResult = { score, total, passed, wrongCount };
 
         const xpText = deltaXp > 0 ? `，获得 +${deltaXp} XP` : '';
+        const wrongText =
+          wrongCount > 0 ? `；${wrongCount} 道错题已自动保存至「错题复盘区」` : '';
         ctx.toast(
-          `随堂测验完成：得分 ${score}/${total}${xpText}`,
+          `随堂测验完成：得分 ${score}/${total}${xpText}${wrongText}`,
           passed ? 'success' : 'info'
         );
 
         quizSection.innerHTML = renderQuizSectionHtml(store.getState());
         bindQuizEvents();
         refreshSidebarAndCompleteBtn();
+      });
+    }
+
+    const goMistakesBtn = quizSection.querySelector('[data-action="go-mistakes"]');
+    if (goMistakesBtn) {
+      goMistakesBtn.addEventListener('click', () => {
+        ctx.navigate('dashboard');
       });
     }
 

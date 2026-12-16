@@ -1013,3 +1013,172 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ==========================================================================
+   Mistake Review Panel (错题复盘区)
+   ========================================================================== */
+
+.mistake-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  box-shadow: var(--shadow-sm);
+}
+
+.mistake-panel summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-weight: 650;
+  color: var(--text-primary);
+}
+
+.mistake-panel summary::-webkit-details-marker {
+  display: none;
+}
+
+.mistake-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.mistake-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.mistake-card:hover {
+  border-color: var(--border-strong);
+  border-left-color: var(--danger);
+  box-shadow: var(--shadow-sm);
+}
+
+.mistake-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.mistake-wrong-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  border: 1px solid rgba(244, 63, 94, 0.28);
+  color: var(--danger-text);
+  font-size: 0.82rem;
+  font-weight: 550;
+  line-height: 1.45;
+  max-width: 100%;
+  word-break: break-word;
+}
+
+.mistake-retest-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.mistake-retest-options > * {
+  min-width: 0;
+}
+
+.mistake-retest-options .quiz-option {
+  padding: 9px 12px;
+  font-size: 0.84rem;
+  background: var(--bg-surface);
+}
+
+.mistake-retest-options .quiz-option:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.mistake-retest-options .quiz-option.selected {
+  background: var(--accent-soft);
+}
+
+.mistake-retest-options .quiz-option.correct {
+  background: var(--success-soft);
+}
+
+.mistake-retest-options .quiz-option.wrong {
+  background: var(--danger-soft);
+}
+
+.mistake-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+/* ==========================================================================
+   Progress & Notes Sync / Export Panel (进度与笔记同步)
+   ========================================================================== */
+
+.sync-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  box-shadow: var(--shadow-sm);
+}
+
+.sync-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.sync-note {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+@media (max-width: 640px) {
+  .mistake-panel,
+  .sync-panel {
+    padding: var(--space-4);
+  }
+
+  .mistake-card {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .mistake-retest-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sync-actions .btn {
+    flex: 1 1 auto;
+  }
+}

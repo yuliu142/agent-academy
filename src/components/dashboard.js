@@ -12,6 +12,65 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+async function copyTextToClipboard(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fallback below
+    }
+  }
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.left = '-9999px';
+  document.body.appendChild(textarea);
+  textarea.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  document.body.removeChild(textarea);
+  return ok;
+}
+
+function downloadTextFile(filename, content, mimeType = 'application/json;charset=utf-8') {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function formatDateStamp() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function readFileAsText(file) {
+  if (file && typeof file.text === 'function') {
+    return file.text();
+  }
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('文件读取失败'));
+    reader.readAsText(file);
+  });
+}
+
 function ensureDashboardStyles() {
   if (document.getElementById('af-dashboard-styles')) return;
   const style = document.createElement('style');
@@ -314,6 +373,41 @@ function ensureDashboardStyles() {
       color: var(--text-secondary);
       line-height: 1.55;
     }
+    .af-mistake-course-link {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--accent-text, var(--accent));
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+    }
+    .af-mistake-course-link:hover {
+      text-decoration: underline;
+    }
+    .af-mistake-explain {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+    .af-mistake-opt-letter {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
     @media (max-width: 960px) {
       .af-hero {
         padding: 20px;
@@ -348,6 +442,7 @@ export function renderDashboard(container, ctx) {
   let selectedGlossaryCategory = '全部';
   let glossaryQuery = '';
   const selectedAnswers = {};
+  const mistakeRetestState = {};
 
   const glossaryCategories = [
     '全部',
@@ -470,6 +565,215 @@ export function renderDashboard(container, ctx) {
         `
       )
       .join('');
+  }
+
+  function renderMistakePanelHtml(state) {
+    const wrongList = Array.isArray(state.wrongQuestions) ? state.wrongQuestions : [];
+    const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+    const resolvedItems = wrongList
+      .map((item) => {
+        const course = getCourseById(item.courseId);
+        const quiz =
+          course && Array.isArray(course.quiz)
+            ? course.quiz.find((q) => q.id === item.quizId)
+            : null;
+        if (!course || !quiz) return null;
+        return { item, course, quiz };
+      })
+      .filter(Boolean);
+
+    const badgeCls = resolvedItems.length > 0 ? 'badge-danger' : 'badge-success';
+
+    const bodyHtml =
+      resolvedItems.length === 0
+        ? `<p style="margin: 0; font-size: 0.88rem; color: var(--text-secondary); line-height: 1.6;">目前 0 道待复盘错题 — 完成任意课程随堂测验后，答错的题目会自动收集到这里。</p>`
+        : `
+          <div class="mistake-list">
+            ${resolvedItems
+              .map(({ item, course, quiz }) => {
+                const key = `${item.courseId}::${item.quizId}`;
+                const retest = mistakeRetestState[key] || {
+                  chosenIdx: null,
+                  isCorrect: false,
+                  showExplain: false,
+                };
+                const prevOptText =
+                  Number.isInteger(item.chosenIndex) &&
+                  Array.isArray(quiz.options) &&
+                  quiz.options[item.chosenIndex] !== undefined
+                    ? `${letters[item.chosenIndex] || item.chosenIndex + 1}. ${quiz.options[item.chosenIndex]}`
+                    : '未记录选项';
+
+                const optionsHtml = (quiz.options || [])
+                  .map((opt, optIdx) => {
+                    const cls = ['quiz-option'];
+                    if (retest.chosenIdx === optIdx) {
+                      cls.push(optIdx === quiz.answerIndex ? 'correct' : 'wrong');
+                    }
+                    return `
+                      <button
+                        type="button"
+                        class="${cls.join(' ')}"
+                        data-mistake-course="${escapeHtml(item.courseId)}"
+                        data-mistake-quiz="${escapeHtml(item.quizId)}"
+                        data-mistake-opt="${optIdx}"
+                      >
+                        <span class="af-mistake-opt-letter">${letters[optIdx] || optIdx + 1}</span>
+                        <span>${escapeHtml(opt)}</span>
+                      </button>
+                    `;
+                  })
+                  .join('');
+
+                const showExplain = retest.showExplain || retest.isCorrect;
+
+                return `
+                  <article class="mistake-card">
+                    <div class="mistake-meta">
+                      <button
+                        type="button"
+                        class="af-mistake-course-link"
+                        data-lesson-nav="${escapeHtml(course.id)}"
+                      >
+                        L${String(course.order ?? '').padStart(2, '0')} · ${escapeHtml(course.title)} →
+                      </button>
+                      <span class="badge badge-danger">答错 ${escapeHtml(item.wrongCount || 1)} 次</span>
+                    </div>
+
+                    <div style="font-weight: 600; font-size: 0.94rem; color: var(--text-primary); line-height: 1.5;">
+                      ${escapeHtml(quiz.question)}
+                    </div>
+
+                    <div>
+                      <span class="mistake-wrong-pill">上次误选：${escapeHtml(prevOptText)}</span>
+                    </div>
+
+                    <div class="stack-sm">
+                      <div style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">重新作答检验</div>
+                      <div class="mistake-retest-options">
+                        ${optionsHtml}
+                      </div>
+                    </div>
+
+                    ${
+                      showExplain
+                        ? `
+                          <div class="af-mistake-explain">
+                            <div class="row" style="gap: 8px; margin-bottom: 4px;">
+                              <span class="badge badge-success">
+                                ${retest.isCorrect ? '重新作答正确 ✓' : `正确答案：${letters[quiz.answerIndex] || quiz.answerIndex + 1}`}
+                              </span>
+                            </div>
+                            <div>${escapeHtml(quiz.explanation || '')}</div>
+                          </div>
+                        `
+                        : ''
+                    }
+
+                    <div class="mistake-actions">
+                      ${
+                        retest.isCorrect
+                          ? `
+                            <button
+                              type="button"
+                              class="btn btn-success btn-sm"
+                              data-resolve-course="${escapeHtml(item.courseId)}"
+                              data-resolve-quiz="${escapeHtml(item.quizId)}"
+                            >
+                              已掌握，移出错题本 (+15 XP)
+                            </button>
+                          `
+                          : `
+                            <button
+                              type="button"
+                              class="btn btn-ghost btn-sm"
+                              data-toggle-explain-course="${escapeHtml(item.courseId)}"
+                              data-toggle-explain-quiz="${escapeHtml(item.quizId)}"
+                            >
+                              ${retest.showExplain ? '收起解析' : '查看解析'}
+                            </button>
+                            <button
+                              type="button"
+                              class="btn btn-secondary btn-sm"
+                              data-resolve-course="${escapeHtml(item.courseId)}"
+                              data-resolve-quiz="${escapeHtml(item.quizId)}"
+                            >
+                              移出错题本
+                            </button>
+                          `
+                      }
+                    </div>
+                  </article>
+                `;
+              })
+              .join('')}
+          </div>
+        `;
+
+    return `
+      <section class="mistake-panel" id="af-mistake-section">
+        <div class="row-between" style="flex-wrap: wrap; gap: 10px;">
+          <div class="row" style="gap: 8px; flex-wrap: wrap;">
+            <h2 style="margin: 0; font-size: 1.18rem; color: var(--text-primary);">错题复盘区</h2>
+            <span class="badge ${badgeCls}">${resolvedItems.length} 道待复盘</span>
+          </div>
+          ${
+            resolvedItems.length > 0
+              ? `<span style="font-size: 0.8rem; color: var(--text-muted);">答对后移出错题本可获 +15 XP</span>`
+              : ''
+          }
+        </div>
+        ${bodyHtml}
+      </section>
+    `;
+  }
+
+  function renderSyncPanelHtml(state, stats) {
+    const notesCount =
+      typeof stats.notesCount === 'number'
+        ? stats.notesCount
+        : Object.values(state.notes || {}).filter((v) => String(v || '').trim().length > 0).length;
+    const wrongCount =
+      typeof stats.wrongQuestionsCount === 'number'
+        ? stats.wrongQuestionsCount
+        : Array.isArray(state.wrongQuestions)
+          ? state.wrongQuestions.length
+          : 0;
+
+    return `
+      <section class="sync-panel" id="af-sync-section">
+        <div class="row-between" style="flex-wrap: wrap; gap: 10px; align-items: center;">
+          <div>
+            <div class="row" style="gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
+              <h2 style="margin: 0; font-size: 1.14rem; color: var(--text-primary);">学习进度与笔记 · 导出 / 导入 & AI 复盘</h2>
+              <span class="tag">${stats.completedCount} 课 · ${notesCount} 篇笔记 · ${wrongCount} 道错题</span>
+            </div>
+            <p class="sync-note" style="margin: 0;">
+              本地备份会自动剔除你的 API Key，可安全在手机与电脑之间迁移进度，或一键导出 Markdown 给 AI 导师针对性复盘。
+            </p>
+          </div>
+          <div class="sync-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-action="export-backup">
+              导出进度备份 (.json)
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="import-backup">
+              导入进度备份 (.json)
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" data-action="copy-mentor-md">
+              复制学习笔记与错题给 AI 复盘
+            </button>
+            <input
+              type="file"
+              id="af-import-file"
+              accept=".json,application/json"
+              style="display: none;"
+              aria-hidden="true"
+            />
+          </div>
+        </div>
+      </section>
+    `;
   }
 
   function render() {
@@ -687,6 +991,10 @@ export function renderDashboard(container, ctx) {
             ${renderLanguageGuideHtml()}
           </div>
         </section>
+
+        ${renderMistakePanelHtml(state)}
+
+        ${renderSyncPanelHtml(state, stats)}
 
         <section class="stack" style="gap: 14px;">
           <div class="row-between" style="flex-wrap: wrap; gap: 10px;">
@@ -1001,6 +1309,138 @@ export function renderDashboard(container, ctx) {
       }
     }
 
+    container.querySelectorAll('[data-mistake-opt]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const courseId = btn.dataset.mistakeCourse;
+        const quizId = btn.dataset.mistakeQuiz;
+        const optIdx = Number(btn.dataset.mistakeOpt);
+        const course = getCourseById(courseId);
+        const quiz =
+          course && Array.isArray(course.quiz)
+            ? course.quiz.find((q) => q.id === quizId)
+            : null;
+        if (!quiz) return;
+
+        const key = `${courseId}::${quizId}`;
+        const isCorrect = optIdx === quiz.answerIndex;
+        const prev = mistakeRetestState[key] || { showExplain: false };
+        mistakeRetestState[key] = {
+          chosenIdx: optIdx,
+          isCorrect,
+          showExplain: isCorrect ? true : prev.showExplain,
+        };
+
+        if (isCorrect) {
+          ctx.toast('重新作答正确！可点击「已掌握，移出错题本」领取 +15 XP', 'success');
+        } else {
+          ctx.toast('该选项不正确，可查看解析或再试一次', 'warning');
+        }
+        render();
+      });
+    });
+
+    container.querySelectorAll('[data-toggle-explain-quiz]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const courseId = btn.dataset.toggleExplainCourse;
+        const quizId = btn.dataset.toggleExplainQuiz;
+        const key = `${courseId}::${quizId}`;
+        const prev = mistakeRetestState[key] || {
+          chosenIdx: null,
+          isCorrect: false,
+          showExplain: false,
+        };
+        mistakeRetestState[key] = { ...prev, showExplain: !prev.showExplain };
+        render();
+      });
+    });
+
+    container.querySelectorAll('[data-resolve-quiz]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const courseId = btn.dataset.resolveCourse;
+        const quizId = btn.dataset.resolveQuiz;
+        const prevXp = store.getStats().xp;
+        if (typeof store.resolveWrongQuestion === 'function') {
+          store.resolveWrongQuestion(courseId, quizId);
+        }
+        const deltaXp = store.getStats().xp - prevXp;
+        delete mistakeRetestState[`${courseId}::${quizId}`];
+        ctx.toast(
+          deltaXp > 0 ? `已掌握并移出错题本！+${deltaXp} XP` : '已移出错题本',
+          'success'
+        );
+        render();
+      });
+    });
+
+    const exportBtn = container.querySelector('[data-action="export-backup"]');
+    if (exportBtn) {
+      exportBtn.addEventListener('click', () => {
+        if (typeof store.exportBackupJson !== 'function') {
+          ctx.toast('当前版本暂不支持导出备份', 'warning');
+          return;
+        }
+        const jsonStr = store.exportBackupJson();
+        const filename = `agentforge-backup-${formatDateStamp()}.json`;
+        downloadTextFile(filename, jsonStr);
+        ctx.toast(`已导出 ${filename}（已自动剔除 API Key，安全可分享）`, 'success');
+      });
+    }
+
+    const importBtn = container.querySelector('[data-action="import-backup"]');
+    const importInput = container.querySelector('#af-import-file');
+    if (importBtn && importInput) {
+      importBtn.addEventListener('click', () => {
+        importInput.value = '';
+        importInput.click();
+      });
+      importInput.addEventListener('change', async () => {
+        const file = importInput.files && importInput.files[0];
+        if (!file) return;
+        try {
+          const text = await readFileAsText(file);
+          if (typeof store.importBackupJson !== 'function') {
+            ctx.toast('当前版本暂不支持导入备份', 'warning');
+            return;
+          }
+          const result = store.importBackupJson(text);
+          if (!result || !result.ok) {
+            ctx.toast(`导入失败：${(result && result.error) || '备份文件格式无效'}`, 'error');
+            return;
+          }
+          const s = result.summary || {};
+          isRetakingDiagnostic = false;
+          confirmResetPending = false;
+          Object.keys(mistakeRetestState).forEach((k) => delete mistakeRetestState[k]);
+          ctx.toast(
+            `导入成功：已恢复 ${s.completedCourses ?? 0} 门课、${s.notesCount ?? 0} 篇笔记、${s.wrongQuestionsCount ?? 0} 道错题`,
+            'success'
+          );
+          render();
+        } catch (err) {
+          ctx.toast(`导入失败：${err?.message || '无法读取所选文件'}`, 'error');
+        } finally {
+          importInput.value = '';
+        }
+      });
+    }
+
+    const copyMdBtn = container.querySelector('[data-action="copy-mentor-md"]');
+    if (copyMdBtn) {
+      copyMdBtn.addEventListener('click', async () => {
+        if (typeof store.buildMentorReviewMarkdown !== 'function') {
+          ctx.toast('当前版本暂不支持生成复盘报告', 'warning');
+          return;
+        }
+        const md = store.buildMentorReviewMarkdown(COURSES);
+        const ok = await copyTextToClipboard(md);
+        if (ok) {
+          ctx.toast('已复制 Markdown 复盘报告，直接发给 AI 即可开始测评！', 'success');
+        } else {
+          ctx.toast('自动复制失败，请检查浏览器剪贴板权限', 'warning');
+        }
+      });
+    }
+
     const resetBtn = container.querySelector('[data-action="reset-progress"]');
     if (resetBtn) {
       resetBtn.addEventListener('click', () => {
@@ -1013,6 +1453,7 @@ export function renderDashboard(container, ctx) {
         confirmResetPending = false;
         isRetakingDiagnostic = false;
         Object.keys(selectedAnswers).forEach((k) => delete selectedAnswers[k]);
+        Object.keys(mistakeRetestState).forEach((k) => delete mistakeRetestState[k]);
         store.resetProgress();
         ctx.toast('学习进度已重置', 'info');
         render();

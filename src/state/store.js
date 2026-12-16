@@ -29,6 +29,49 @@ function sanitizeApiConfig(raw) {
   };
 }
 
+function sanitizeWrongQuestions(raw) {
+  if (!Array.isArray(raw)) return [];
+  const deduped = new Map();
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const courseId = typeof item.courseId === 'string' ? item.courseId.trim() : '';
+    const quizId = typeof item.quizId === 'string' ? item.quizId.trim() : '';
+    if (!courseId || !quizId) continue;
+    const key = `${courseId}::${quizId}`;
+    const chosenIndex =
+      typeof item.chosenIndex === 'number' && Number.isFinite(item.chosenIndex)
+        ? Math.floor(item.chosenIndex)
+        : -1;
+    const wrongCount =
+      typeof item.wrongCount === 'number' && Number.isFinite(item.wrongCount)
+        ? Math.max(1, Math.floor(item.wrongCount))
+        : 1;
+    const lastWrongAt =
+      typeof item.lastWrongAt === 'string' && item.lastWrongAt.trim()
+        ? item.lastWrongAt.trim()
+        : new Date().toISOString();
+    deduped.set(key, {
+      courseId,
+      quizId,
+      chosenIndex,
+      wrongCount,
+      lastWrongAt
+    });
+  }
+  return Array.from(deduped.values());
+}
+
+function countNonEmptyNotes(notes) {
+  if (!notes || typeof notes !== 'object') return 0;
+  let count = 0;
+  for (const text of Object.values(notes)) {
+    if (typeof text === 'string' && text.trim().length > 0) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 function createDefaultState(theme = 'dark', apiConfig = null) {
   return {
     theme: theme === 'light' ? 'light' : 'dark',
@@ -39,6 +82,8 @@ function createDefaultState(theme = 'dark', apiConfig = null) {
     profile: null,
     masteredInterviews: [],
     checkedProjectItems: [],
+    wrongQuestions: [],
+    resolvedWrongCount: 0,
     apiConfig: sanitizeApiConfig(apiConfig),
     xp: 0
   };
@@ -82,6 +127,9 @@ function calculateXp(state) {
 
   // 7. 零 Key 工程闯关通关：每关 +80 XP
   xp += (Array.isArray(state.completedDrills) ? state.completedDrills.length : 0) * 80;
+
+  // 8. 错题复盘攻克：每攻克一题 +15 XP
+  xp += (typeof state.resolvedWrongCount === 'number' ? Math.max(0, state.resolvedWrongCount) : 0) * 15;
 
   return xp;
 }
@@ -143,6 +191,12 @@ function sanitizeState(raw) {
     ? Array.from(new Set(raw.completedDrills.filter((id) => typeof id === 'string')))
     : [];
 
+  const wrongQuestions = sanitizeWrongQuestions(raw.wrongQuestions);
+  const resolvedWrongCount =
+    typeof raw.resolvedWrongCount === 'number' && Number.isFinite(raw.resolvedWrongCount)
+      ? Math.max(0, Math.floor(raw.resolvedWrongCount))
+      : 0;
+
   const apiConfig = sanitizeApiConfig(raw.apiConfig);
 
   const next = {
@@ -154,6 +208,8 @@ function sanitizeState(raw) {
     profile,
     masteredInterviews,
     checkedProjectItems,
+    wrongQuestions,
+    resolvedWrongCount,
     apiConfig,
     xp: 0
   };
@@ -207,6 +263,8 @@ function createStore() {
         : null,
       masteredInterviews: [...s.masteredInterviews],
       checkedProjectItems: [...s.checkedProjectItems],
+      wrongQuestions: s.wrongQuestions.map((w) => ({ ...w })),
+      resolvedWrongCount: s.resolvedWrongCount,
       apiConfig: { ...s.apiConfig },
       xp: s.xp
     };
@@ -271,6 +329,64 @@ function createStore() {
         total: Math.round(total)
       };
       commit();
+    },
+
+    recordQuizAttempt(courseId, results) {
+      if (!courseId || typeof courseId !== 'string' || !Array.isArray(results)) {
+        return;
+      }
+      const nowIso = new Date().toISOString();
+      let changed = false;
+
+      for (const item of results) {
+        if (!item || typeof item !== 'object' || item.isCorrect) continue;
+        const quizId = typeof item.quizId === 'string' ? item.quizId.trim() : '';
+        if (!quizId) continue;
+
+        const chosenIndex =
+          typeof item.chosenIndex === 'number' && Number.isFinite(item.chosenIndex)
+            ? Math.floor(item.chosenIndex)
+            : -1;
+
+        const existingIdx = state.wrongQuestions.findIndex(
+          (w) => w.courseId === courseId && w.quizId === quizId
+        );
+
+        if (existingIdx >= 0) {
+          const prev = state.wrongQuestions[existingIdx];
+          state.wrongQuestions[existingIdx] = {
+            ...prev,
+            chosenIndex,
+            wrongCount: prev.wrongCount + 1,
+            lastWrongAt: nowIso
+          };
+        } else {
+          state.wrongQuestions.push({
+            courseId,
+            quizId,
+            chosenIndex,
+            wrongCount: 1,
+            lastWrongAt: nowIso
+          });
+        }
+        changed = true;
+      }
+
+      if (changed) {
+        commit();
+      }
+    },
+
+    resolveWrongQuestion(courseId, quizId) {
+      if (!courseId || !quizId) return false;
+      const idx = state.wrongQuestions.findIndex(
+        (w) => w.courseId === courseId && w.quizId === quizId
+      );
+      if (idx < 0) return false;
+      state.wrongQuestions.splice(idx, 1);
+      state.resolvedWrongCount += 1;
+      commit();
+      return true;
     },
 
     saveNote(courseId, text) {
@@ -342,6 +458,197 @@ function createStore() {
       commit();
     },
 
+    exportBackupJson() {
+      const safeData = {
+        theme: state.theme,
+        completedCourses: [...state.completedCourses],
+        quizScores: Object.fromEntries(
+          Object.entries(state.quizScores).map(([k, v]) => [k, { score: v.score, total: v.total }])
+        ),
+        notes: { ...state.notes },
+        profile: state.profile
+          ? {
+              ...state.profile,
+              focusAreas: Array.isArray(state.profile.focusAreas) ? [...state.profile.focusAreas] : [],
+              recommendedCourseIds: Array.isArray(state.profile.recommendedCourseIds)
+                ? [...state.profile.recommendedCourseIds]
+                : []
+            }
+          : null,
+        masteredInterviews: [...state.masteredInterviews],
+        checkedProjectItems: [...state.checkedProjectItems],
+        completedDrills: [...state.completedDrills],
+        wrongQuestions: state.wrongQuestions.map((w) => ({ ...w })),
+        resolvedWrongCount: state.resolvedWrongCount
+      };
+
+      return JSON.stringify(
+        {
+          version: 1,
+          app: 'AgentForge',
+          exportedAt: new Date().toISOString(),
+          data: safeData
+        },
+        null,
+        2
+      );
+    },
+
+    importBackupJson(jsonString) {
+      if (typeof jsonString !== 'string' || !jsonString.trim()) {
+        return { ok: false, error: '导入内容为空，请选择有效的 JSON 备份文件。' };
+      }
+
+      let parsed;
+      try {
+        parsed = JSON.parse(jsonString);
+      } catch {
+        return { ok: false, error: 'JSON 语法解析失败，请确认文件未被截断或损坏。' };
+      }
+
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return { ok: false, error: '备份格式无效：根节点必须为 JSON 对象。' };
+      }
+
+      let payload = null;
+      if (parsed.data && typeof parsed.data === 'object' && !Array.isArray(parsed.data)) {
+        if (parsed.app && parsed.app !== 'AgentForge') {
+          return { ok: false, error: `不兼容的备份来源：${String(parsed.app)}` };
+        }
+        payload = parsed.data;
+      } else {
+        const knownKeys = [
+          'completedCourses',
+          'quizScores',
+          'notes',
+          'profile',
+          'masteredInterviews',
+          'checkedProjectItems',
+          'completedDrills',
+          'wrongQuestions',
+          'theme'
+        ];
+        if (knownKeys.some((k) => k in parsed)) {
+          payload = parsed;
+        }
+      }
+
+      if (!payload) {
+        return { ok: false, error: '未检测到有效的 AgentForge 学习进度字段，无法导入。' };
+      }
+
+      // 安全策略：严格保留当前设备本地的 apiConfig，不受备份文件内容影响
+      const preservedApiConfig = { ...state.apiConfig };
+      const sanitized = sanitizeState(payload);
+      sanitized.apiConfig = preservedApiConfig;
+      state = sanitized;
+      commit();
+
+      return {
+        ok: true,
+        summary: {
+          completedCourses: state.completedCourses.length,
+          notesCount: countNonEmptyNotes(state.notes),
+          wrongQuestionsCount: state.wrongQuestions.length,
+          completedDrillsCount: state.completedDrills.length,
+          masteredInterviewsCount: state.masteredInterviews.length
+        }
+      };
+    },
+
+    buildMentorReviewMarkdown(courses) {
+      const courseList = Array.isArray(courses) && courses.length > 0 ? courses : COURSES;
+      const courseMap = new Map(courseList.map((c) => [c.id, c]));
+      const stats = this.getStats();
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+      const lines = [];
+
+      lines.push('# AgentForge · AI Agent 转型学习复盘报告');
+      lines.push('');
+      lines.push(`> 导出时间：${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`);
+      lines.push('');
+      lines.push('## 1. 学习进度总览');
+      lines.push(`- **当前等级与经验**：${stats.levelName}（${stats.xp} XP）`);
+      lines.push(`- **已完成课程**：${stats.completedCount} / ${stats.totalCourses} 门（${stats.percent}%）`);
+      lines.push(`- **随堂测验通过**：${stats.passedQuizzesCount} 门`);
+      lines.push(`- **零 Key 工程闯关通关**：${stats.completedDrillsCount} 关`);
+      lines.push(`- **已掌握面试高频题**：${stats.masteredInterviewsCount} 题`);
+      lines.push(`- **待复盘错题 / 课程笔记**：${stats.wrongQuestionsCount} 道错题 · ${stats.notesCount} 篇笔记`);
+
+      if (state.profile && state.profile.title) {
+        lines.push(`- **转型诊断路线**：${state.profile.title}${state.profile.badge ? `（${state.profile.badge}）` : ''}`);
+        if (Array.isArray(state.profile.focusAreas) && state.profile.focusAreas.length > 0) {
+          lines.push(`- **核心主攻方向**：${state.profile.focusAreas.join('、')}`);
+        }
+      }
+
+      lines.push('');
+      lines.push(`## 2. 待复盘错题清单（${state.wrongQuestions.length} 题）`);
+      if (state.wrongQuestions.length === 0) {
+        lines.push('目前暂无未解决的错题，所有测验知识点掌握良好。');
+      } else {
+        state.wrongQuestions.forEach((item, idx) => {
+          const course = courseMap.get(item.courseId);
+          const quiz = course && Array.isArray(course.quiz)
+            ? course.quiz.find((q) => q.id === item.quizId)
+            : null;
+          const courseTitle = course ? `第 ${course.order} 课 · ${course.title}` : item.courseId;
+
+          lines.push('');
+          lines.push(`### 错题 ${idx + 1}：${courseTitle}（累计答错 ${item.wrongCount} 次）`);
+          if (quiz) {
+            const wrongOpt =
+              item.chosenIndex >= 0 && item.chosenIndex < quiz.options.length
+                ? `${letters[item.chosenIndex] || item.chosenIndex}. ${quiz.options[item.chosenIndex]}`
+                : '未作答';
+            const correctOpt =
+              quiz.answerIndex >= 0 && quiz.answerIndex < quiz.options.length
+                ? `${letters[quiz.answerIndex] || quiz.answerIndex}. ${quiz.options[quiz.answerIndex]}`
+                : '未知';
+            lines.push(`- **题目**：${quiz.question}`);
+            lines.push(`- **我的错选**：${wrongOpt}`);
+            lines.push(`- **正确答案**：${correctOpt}`);
+            if (quiz.explanation) {
+              lines.push(`- **核心解析**：${quiz.explanation}`);
+            }
+          } else {
+            lines.push(`- **题目 ID**：${item.quizId}（错选索引：${item.chosenIndex}）`);
+          }
+        });
+      }
+
+      const noteEntries = Object.entries(state.notes).filter(
+        ([, text]) => typeof text === 'string' && text.trim().length > 0
+      );
+      noteEntries.sort(([aId], [bId]) => {
+        const aOrder = courseMap.get(aId)?.order ?? 999;
+        const bOrder = courseMap.get(bId)?.order ?? 999;
+        return aOrder - bOrder;
+      });
+
+      lines.push('');
+      lines.push(`## 3. 我的课程学习笔记（${noteEntries.length} 篇）`);
+      if (noteEntries.length === 0) {
+        lines.push('暂未记录课程学习笔记。');
+      } else {
+        for (const [courseId, noteText] of noteEntries) {
+          const course = courseMap.get(courseId);
+          const heading = course ? `第 ${course.order} 课 · ${course.title}` : courseId;
+          lines.push('');
+          lines.push(`### ${heading}`);
+          lines.push(noteText.trim());
+        }
+      }
+
+      lines.push('');
+      lines.push('## 4. 请 AI 导师基于以上内容帮我复盘');
+      lines.push('1. 结合我的错题与笔记，指出我在 AI Agent 工程理解上的核心盲区；');
+      lines.push('2. 针对薄弱环节出 2 道进阶追问或实战场景题考考我；');
+      lines.push('3. 给出我接下来 3 天最应该优先推进的课程或实战项目建议。');
+
+      return lines.join('\n');
+    },
+
     resetProgress() {
       const currentTheme = state.theme;
       const currentApiConfig = { ...state.apiConfig };
@@ -369,7 +676,9 @@ function createStore() {
         levelName: getLevelName(state.xp),
         masteredInterviewsCount: state.masteredInterviews.length,
         passedQuizzesCount,
-        completedDrillsCount: state.completedDrills.length
+        completedDrillsCount: state.completedDrills.length,
+        wrongQuestionsCount: state.wrongQuestions.length,
+        notesCount: countNonEmptyNotes(state.notes)
       };
     }
   };
