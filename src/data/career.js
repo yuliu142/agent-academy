@@ -68,26 +68,32 @@ export const DIAGNOSTIC_QUESTIONS = [
       {
         label: '企业级 Agent 平台与 MCP 工具链架构师',
         value: 'platform',
-        desc: '深耕工具网关、MCP Server、状态机编排、沙箱安全与高可用上线',
+        desc: '专业：MCP 网关、状态编排、沙箱安全与高可用｜大白话：造底座，偏中后台/高并发基建，把公司系统接成 Agent 工具库。',
         trackBoost: { 'backend-agent': 3 }
       },
       {
         label: 'AI Native 应用与全栈 Agent 工程师',
         value: 'app',
-        desc: '打造流式交互体验、HITL 协同审批、端到端 Agent 产品交付',
+        desc: '专业：流式交互、HITL 协同审批与端到端交付｜大白话：做用户直接用的 AI 产品，岗位最多，最适合前后端/全栈转型起手。',
         trackBoost: { 'fullstack-agent': 3 }
       },
       {
         label: '高准确率 Agentic RAG 与记忆/评测专家',
         value: 'rag_eval',
-        desc: '专攻混合检索、Rerank、记忆系统与 LLM-as-Judge 自动化评测闭环',
+        desc: '专业：混合检索、Rerank、记忆系统与 Evals｜大白话：死磕回答准确率，解决大模型胡说八道并建自动化打分体系。',
         trackBoost: { 'algo-agent': 3 }
       },
       {
         label: '垂直行业 AI Agent 解决方案与独立开发者',
         value: 'solution',
-        desc: '快速将企业业务流程拆解为可验证、可量化的 Agent 落地项目',
+        desc: '专业：业务流程拆解、ROI 量化与快速落地｜大白话：深入具体行业做省钱/赚钱的自动化工具或独立变现产品。',
         trackBoost: { 'product-agent': 3 }
+      },
+      {
+        label: '暂不确定 · 先通学核心基础，边学边定方向',
+        value: 'undecided',
+        desc: '大白话：前两阶段核心课 4 个方向通用；先按你当前背景入门，学完 1~2 阶段有体感后再随时「重新测评」细选。',
+        trackBoost: {}
       }
     ]
   },
@@ -252,11 +258,16 @@ export function evaluateProfile(answers = {}) {
     estimatedWeeks = Math.max(3, estimatedWeeks - 1);
   }
 
+  const summary =
+    answers.target_role === 'undecided'
+      ? `${base.summary}（你选择了「暂不确定方向」，以上已结合你的技术背景推荐最平滑的通用核心起步路径；前两阶段基础课 4 个方向通用，学完有体感后随时可点击「重新测评」切换细分方向。）`
+      : base.summary;
+
   return {
     trackId: base.trackId,
     title: base.title,
     badge: base.badge,
-    summary: base.summary,
+    summary,
     focusAreas: [...base.focusAreas],
     recommendedCourseIds: [...base.recommendedCourseIds],
     estimatedWeeks
