@@ -1,6 +1,6 @@
-import { STAGES, COURSES, getCoursesByStage } from '../data/courses.js';
-import { FRAMEWORK_MATRIX } from '../data/concepts.js';
-import { store } from '../state/store.js';
+import { STAGES, COURSES, getCoursesByStage } from '../data/courses.js?v=trial2';
+import { FRAMEWORK_MATRIX } from '../data/concepts.js?v=trial2';
+import { store } from '../state/store.js?v=trial2';
 
 const DIFFICULTIES = ['全部', '入门', '进阶', '实战'];
 
@@ -282,7 +282,7 @@ export function renderRoadmap(container, ctx, params = {}) {
                     data-toggle-complete="${escapeHtml(course.id)}"
                     aria-pressed="${isCompleted ? 'true' : 'false'}"
                   >
-                    ${isCompleted ? '已完成 ✓' : '标记完成'}
+                    ${isCompleted ? '已读 ✓' : '标记为已读'}
                   </button>
                   <button
                     type="button"
@@ -303,14 +303,14 @@ export function renderRoadmap(container, ctx, params = {}) {
               <div class="af-stage-info">
                 <div class="row" style="gap: 8px; margin-bottom: 8px; flex-wrap: wrap;">
                   <span class="badge badge-accent">Stage ${escapeHtml(stage.number)}</span>
-                  <span class="tag">${escapeHtml(stage.duration)}</span>
+                  <span class="tag">${allStageCourses.length} 课</span>
                 </div>
                 <h2 style="margin: 0 0 6px; font-size: 1.24rem; color: var(--text-primary);">${escapeHtml(stage.title)}</h2>
                 <p style="margin: 0; font-size: 0.9rem; color: var(--text-secondary); line-height: 1.6;">${escapeHtml(stage.summary || stage.subtitle || '')}</p>
               </div>
               <div class="af-stage-progress-box">
                 <div class="row-between" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 6px;">
-                  <span>阶段进度</span>
+                  <span>本阶段已读</span>
                   <strong>${doneCount} / ${allStageCourses.length} 课 (${stagePercent}%)</strong>
                 </div>
                 <div class="progress-bar">
@@ -334,15 +334,15 @@ export function renderRoadmap(container, ctx, params = {}) {
       <div class="stack-lg">
         <header class="section-header row-between" style="flex-wrap: wrap; gap: 16px; align-items: flex-end;">
           <div>
-            <span class="badge badge-accent" style="margin-bottom: 8px;">4 阶段 · 12 门系统实战课程</span>
-            <h1 style="margin: 0 0 6px; font-size: 1.65rem; color: var(--text-primary);">AI Agent 工程师转型路线图</h1>
+            <span class="badge badge-accent" style="margin-bottom: 8px;">${STAGES.length} 个阶段 · ${COURSES.length} 门课</span>
+            <h1 style="margin: 0 0 6px; font-size: 1.65rem; color: var(--text-primary);">AI Agent 课程目录</h1>
             <p style="margin: 0; color: var(--text-secondary); font-size: 0.94rem;">
-              从 Prompt 工程重构、Function Calling & MCP、RAG 与记忆系统，到 Multi-Agent 编排与线上观测。
+              按主题查阅课程，或按周安排阅读和练习。<a href="#plan">查看 10 周计划 →</a>
             </p>
           </div>
           <div class="card" style="padding: 12px 16px; min-width: 220px;">
             <div class="row-between" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 6px;">
-              <span>路线总完成度</span>
+              <span>已读课程</span>
               <strong>${stats.completedCount}/${stats.totalCourses} (${stats.percent}%)</strong>
             </div>
             <div class="progress-bar">
@@ -434,7 +434,7 @@ export function renderRoadmap(container, ctx, params = {}) {
           <div>
             <div class="row" style="gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
               <h2 style="margin: 0; font-size: 1.24rem; color: var(--text-primary);">主流 Agent 框架选型对比矩阵</h2>
-              <span class="badge badge-accent">生产落地与转型参考</span>
+              <span class="badge badge-accent">技术选型参考</span>
             </div>
             <p style="margin: 0; font-size: 0.88rem; color: var(--text-secondary);">
               建议先掌握原生 SDK 手写 ReAct Loop，再根据团队语言栈与编排复杂度引入 LangGraph、Google ADK、OpenAI Agents SDK 或 Vercel AI SDK。
@@ -462,7 +462,7 @@ export function renderRoadmap(container, ctx, params = {}) {
                 <th>上手曲线</th>
                 <th>适用场景</th>
                 <th>核心优缺点</th>
-                <th>转型选型建议</th>
+                <th>练习建议</th>
               </tr>
             </thead>
             <tbody>
@@ -506,11 +506,11 @@ export function renderRoadmap(container, ctx, params = {}) {
         const deltaXp = store.getStats().xp - prevXp;
         if (nowDone) {
           ctx.toast(
-            deltaXp > 0 ? `已标记完成本课！+${deltaXp} XP` : '已标记完成本课！',
+            deltaXp > 0 ? `本课已标记为已读，活跃度 +${deltaXp} XP` : '本课已标记为已读',
             'success'
           );
         } else {
-          ctx.toast('已取消该课程的完成标记', 'info');
+          ctx.toast('已取消本课的已读标记', 'info');
         }
         render();
       });

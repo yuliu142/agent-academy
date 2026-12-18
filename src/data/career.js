@@ -1,4 +1,4 @@
-// AgentForge · AI Agent 工程师转型实战营 — 转型诊断、简历级项目与面试题库
+// AgentForge · 选课建议、项目练习与面试题库
 
 export const DIAGNOSTIC_QUESTIONS = [
   {
@@ -54,7 +54,7 @@ export const DIAGNOSTIC_QUESTIONS = [
         trackBoost: { 'backend-agent': 2, 'algo-agent': 1 }
       },
       {
-        label: '上线冲刺 · 需要应对高并发、评测体系与大厂面试',
+        label: '上线实践 · 接触过高并发、评测体系或故障排查',
         value: 'advanced',
         desc: '关注 Trajectory 评测、降本提速、安全护栏与架构深度复盘',
         trackBoost: { 'algo-agent': 2, 'backend-agent': 2 }
@@ -63,60 +63,60 @@ export const DIAGNOSTIC_QUESTIONS = [
   },
   {
     id: 'target_role',
-    question: '转型后，你最希望拿到哪一类 AI Agent 岗位 Offer 或落地方向？',
+    question: '你最想尝试哪一类 Agent 项目？',
     options: [
       {
-        label: '企业级 Agent 平台与 MCP 工具链架构师',
+        label: 'Agent 平台与 MCP 工具链',
         value: 'platform',
-        desc: '专业：MCP 网关、状态编排、沙箱安全与高可用｜大白话：造底座，偏中后台/高并发基建，把公司系统接成 Agent 工具库。',
+        desc: '把已有系统封装成工具，设计接口、鉴权、审批和故障处理。',
         trackBoost: { 'backend-agent': 3 }
       },
       {
-        label: 'AI Native 应用与全栈 Agent 工程师',
+        label: '面向用户的全栈应用',
         value: 'app',
-        desc: '专业：流式交互、HITL 协同审批与端到端交付｜大白话：做用户直接用的 AI 产品，岗位最多，最适合前后端/全栈转型起手。',
+        desc: '展示流式回答、工具调用进度和人工审批过程。',
         trackBoost: { 'fullstack-agent': 3 }
       },
       {
-        label: '高准确率 Agentic RAG 与记忆/评测专家',
+        label: '检索、记忆与评测',
         value: 'rag_eval',
-        desc: '专业：混合检索、Rerank、记忆系统与 Evals｜大白话：死磕回答准确率，解决大模型胡说八道并建自动化打分体系。',
+        desc: '对比检索与重排策略，检查回答是否有证据支持。',
         trackBoost: { 'algo-agent': 3 }
       },
       {
-        label: '垂直行业 AI Agent 解决方案与独立开发者',
+        label: '业务流程自动化',
         value: 'solution',
-        desc: '专业：业务流程拆解、ROI 量化与快速落地｜大白话：深入具体行业做省钱/赚钱的自动化工具或独立变现产品。',
+        desc: '选一个业务流程，设计人工复核点，测量实际耗时和错误率。',
         trackBoost: { 'product-agent': 3 }
       },
       {
         label: '暂不确定 · 先通学核心基础，边学边定方向',
         value: 'undecided',
-        desc: '大白话：前两阶段核心课 4 个方向通用；先按你当前背景入门，学完 1~2 阶段有体感后再随时「重新测评」细选。',
+        desc: '先学习模型基础与工具调用，再根据练习体验调整方向。',
         trackBoost: {}
       }
     ]
   },
   {
     id: 'weekly_hours',
-    question: '未来 1~2 个月，你每周可稳定投入的深度学习与实战时间是？',
+    question: '接下来 10 周，你每周大致能投入多少时间？',
     options: [
       {
-        label: '冲刺投入 · 12 小时以上 / 周',
+        label: '每周 12 小时及以上',
         value: 'intensive',
-        desc: '希望 4~5 周内速通核心课程并完成 2 个简历级实战项目',
+        desc: '在当周练习外，增加对照实验和边界测试。',
         trackBoost: {}
       },
       {
-        label: '稳步推进 · 6~10 小时 / 周',
+        label: '每周 6 小时到不足 12 小时',
         value: 'steady',
-        desc: '在职下班 + 周末系统转型，兼顾原理理解与项目打磨',
+        desc: '把阅读、动手练习和复盘分开安排。',
         trackBoost: {}
       },
       {
-        label: '碎片积累 · 3~5 小时 / 周',
+        label: '每周不足 6 小时',
         value: 'light',
-        desc: '先建立完整知识地图，重点突破 1 个代表作项目与面试高频题',
+        desc: '优先处理当周核心任务，可将一周内容分几次练习。',
         trackBoost: {}
       }
     ]
@@ -126,10 +126,10 @@ export const DIAGNOSTIC_QUESTIONS = [
 const TRACK_PROFILES = {
   'backend-agent': {
     trackId: 'backend-agent',
-    title: '企业级 Agent 平台与工具链工程师路线',
-    badge: '后端优势直转 · 工程壁垒最高',
+    title: '平台与工具链',
+    badge: '后端与平台',
     summary:
-      '你原本在微服务、数据库、并发控制和权限治理上的经验是稀缺优势。建议快速越过基础对话概念，重点吃透 Function Calling 契约、MCP Server 标准化封装、沙箱安全审批与 Multi-Agent 状态机上线，打造极具说服力的系统级代表作。',
+      '从只读查询工具开始，为缺参、超时和越权请求编写测试，再尝试通过 MCP 暴露工具并记录调用轨迹。',
     focusAreas: [
       'MCP 协议与企业工具网关设计',
       '高危操作沙箱隔离与 HITL 审批状态机',
@@ -143,15 +143,14 @@ const TRACK_PROFILES = {
       'tool-orchestration-security',
       'multi-agent-orchestration',
       'agent-production-deployment'
-    ],
-    baseWeeks: 5
+    ]
   },
   'fullstack-agent': {
     trackId: 'fullstack-agent',
-    title: 'AI Native 全栈 Agent 产品工程师路线',
-    badge: '端到端交付 · 市场需求最旺',
+    title: '全栈 Agent 应用',
+    badge: '应用与交互',
     summary:
-      '前端与全栈背景让你天然擅长把复杂 Agent 思考过程转化为流畅、可信的人机交互。建议从结构化提示词与 ReAct 闭环切入，重点掌握 SSE 流式事件协议、工具调用可视化、Agent Memory 与人机协同审批，迅速产出可在线演示的完整产品。',
+      '从结构化输出和工具调用开始，在页面上展示工具状态、审批请求和失败原因，再验证取消与重试流程。',
     focusAreas: [
       'Structured Outputs 与前端类型安全契约',
       'ReAct 循环与多事件 SSE 流式交互',
@@ -165,15 +164,14 @@ const TRACK_PROFILES = {
       'mcp-protocol-architecture',
       'agent-memory-architecture',
       'agent-production-deployment'
-    ],
-    baseWeeks: 6
+    ]
   },
   'algo-agent': {
     trackId: 'algo-agent',
-    title: 'Agentic RAG、记忆架构与评测体系专家路线',
-    badge: '效果与指标驱动 · 高薪核心岗',
+    title: '检索、记忆与评测',
+    badge: '检索与评测',
     summary:
-      '你的数据敏感度与评测思维在 Agent 团队中极为珍贵。建议将重心放在“如何把 Agent 效果从 60% 稳定推向 92%”：深耕混合检索与 Rerank、Agentic RAG 证据质检、轨迹级 Trajectory Eval 与 LLM-as-Judge 自动化回归飞轮。',
+      '用固定问题集比较检索、重排和回答策略。逐条检查引用、拒答和错误样本，记录哪些调整带来了变化。',
     focusAreas: [
       '父子分块、BM25+Dense 混合检索与 RRF',
       'Query 改写、Cross-Encoder 精排与幻觉拦截',
@@ -187,15 +185,14 @@ const TRACK_PROFILES = {
       'agent-memory-architecture',
       'multi-agent-orchestration',
       'agent-evals-observability'
-    ],
-    baseWeeks: 5
+    ]
   },
   'product-agent': {
     trackId: 'product-agent',
-    title: '业务转型 · 垂直领域 AI Agent 实战架构路线',
-    badge: '场景驱动 · 零到一快速破局',
+    title: '业务流程与 Agent 应用',
+    badge: '业务与流程',
     summary:
-      '业务理解力是决定 Agent 能否产生真实 ROI 的关键。建议先建立“何时用 Workflow、何时用 Agent”的架构直觉，系统掌握工程级提示词、工具 Schema 契约与生产级 RAG 流水线，再用评测指标把业务价值量化呈现在作品集中。',
+      '画出业务流程，区分固定规则、模型判断和人工审批。用模拟样本对比原流程和新流程的耗时、错误与例外情况。',
     focusAreas: [
       'Agent 范式边界与核心运行机制',
       '模块化 System Prompt 与结构化输出',
@@ -209,8 +206,7 @@ const TRACK_PROFILES = {
       'function-calling-schemas',
       'production-rag-pipeline',
       'agent-evals-observability'
-    ],
-    baseWeeks: 7
+    ]
   }
 };
 
@@ -243,45 +239,44 @@ export function evaluateProfile(answers = {}) {
     }
   }
 
-  const base = TRACK_PROFILES[bestTrackId];
-  let estimatedWeeks = base.baseWeeks;
+  return currentStudyProfile({
+    trackId: bestTrackId,
+    pace: answers.weekly_hours,
+    undecided: answers.target_role === 'undecided'
+  });
+}
 
-  if (answers.weekly_hours === 'intensive') {
-    estimatedWeeks = Math.max(3, estimatedWeeks - 2);
-  } else if (answers.weekly_hours === 'light') {
-    estimatedWeeks += 3;
-  }
-
-  if (answers.llm_experience === 'starter') {
-    estimatedWeeks += 1;
-  } else if (answers.llm_experience === 'advanced') {
-    estimatedWeeks = Math.max(3, estimatedWeeks - 1);
-  }
-
-  const summary =
-    answers.target_role === 'undecided'
-      ? `${base.summary}（你选择了「暂不确定方向」，以上已结合你的技术背景推荐最平滑的通用核心起步路径；前两阶段基础课 4 个方向通用，学完有体感后随时可点击「重新测评」切换细分方向。）`
-      : base.summary;
-
+// Rebuild display copy from the track ID so legacy backups keep their recommendations
+// without displaying old job claims or personalized completion dates.
+export function currentStudyProfile(profile) {
+  const base = profile && TRACK_PROFILES[profile.trackId];
+  if (!base?.trackId) return null;
+  const pace = DIAGNOSTIC_QUESTIONS.find(q => q.id === 'weekly_hours')
+    ?.options.find(option => option.value === profile.pace);
+  const summary = [
+    base.summary,
+    profile.undecided ? '可以先读前两个阶段，练习后再调整方向。' : '',
+    pace?.desc
+  ].filter(Boolean).join('');
   return {
-    trackId: base.trackId,
-    title: base.title,
-    badge: base.badge,
+    ...base,
     summary,
+    pace: pace?.value,
+    undecided: Boolean(profile.undecided),
     focusAreas: [...base.focusAreas],
     recommendedCourseIds: [...base.recommendedCourseIds],
-    estimatedWeeks
+    estimatedWeeks: 10
   };
 }
 
 export const PROJECTS = [
   {
     id: 'proj-mcp-ops-copilot',
-    title: '企业级研发与运维 MCP 智能排障 Agent',
-    level: 'L1 工程进阶',
+    title: 'MCP 运维排障助手',
+    level: '工具调用',
     duration: '1~2 周',
     summary:
-      '基于 MCP 协议打通日志检索、只读指标 SQL 与 Runbook 应急预案，实现线上告警 3 分钟自动归因；对重启/回滚等高危动作落地 HITL 人工审批确认，杜绝误操作。',
+      '用模拟日志、只读指标和应急预案搭建 MCP 查询工具。让助手给出排障建议和证据，用模拟重启与回滚动作测试人工审批。',
     stack: ['Python / TypeScript', 'MCP Server (FastMCP)', 'JSON Schema Strict', 'SQLite / Postgres 只读', 'SSE 流式'],
     architectureSvg: `<svg viewBox="0 0 640 200" width="100%" role="img" aria-label="MCP 智能排障 Agent 架构图" xmlns="http://www.w3.org/2000/svg">
   <rect x="6" y="6" width="628" height="188" rx="10" fill="var(--bg-surface)" stroke="var(--border)" stroke-width="1"/>
@@ -327,18 +322,18 @@ export const PROJECTS = [
       { id: 'proj1-2', text: '使用 FastMCP 实现日志与 Runbook Resource 服务端，验证 stdio 通信无 stdout 污染' },
       { id: 'proj1-3', text: '实现 ReAct 执行循环，加入 max_steps=8 熔断与重复调用检测机制' },
       { id: 'proj1-4', text: '为高危修复动作（如限流降级/回滚）实现 HITL 审批挂起与拒绝反馈闭环' },
-      { id: 'proj1-5', text: '编写 20 条故障回归用例，记录工具命中率、平均步数与单次 Token 成本写入简历' }
+      { id: 'proj1-5', text: '编写 20 条故障回归用例，记录工具命中率、平均步数与每次调用消耗的 Token 数' }
     ],
     metrics: [
-      '高频故障自动定位准确率 >= 90%',
-      '单次排障平均步数 <= 5 步，端到端耗时 < 12s',
-      '高危写操作 100% 经由 HITL 审批门禁，零误执行'
+      '故障定位准确率，记录判断正确数与测试用例总数',
+      '每次排障的平均工具调用次数、端到端耗时中位数',
+      '拒绝审批后仍执行的模拟写操作次数，附失败用例'
     ]
   },
   {
     id: 'proj-agentic-rag-kb',
-    title: '高可靠企业文档 Agentic RAG 知识库与评测平台',
-    level: 'L2 生产实战',
+    title: '文档问答与 RAG 评测',
+    level: '检索与评测',
     duration: '2 周',
     summary:
       '面向技术规范/制度/财报 PDF 构建端到端混合检索问答系统：支持表格保留解析、父子语义分块、BM25+Vector RRF 融合、Cross-Encoder 精排、证据不足自动改写重查与逐句引用溯源。',
@@ -381,7 +376,7 @@ export const PROJECTS = [
     deliverables: [
       '保留 Markdown 标题与表格结构的文档解析与父子分块入库流水线（支持增量更新与文档删除）',
       'Hybrid Search + RRF + Rerank + Agentic 二次补查检索引擎与带原文高亮引用的问答界面',
-      '50 条真实高难 QA 黄金评测集及消融对比报告（清晰展示 Naive RAG vs. 优化后每一项改动的指标提升）'
+      '用 50 条公开或模拟问答建立评测集，分别记录基础检索、混合检索和精排后的结果'
     ],
     checklist: [
       { id: 'proj2-1', text: '完成保留标题路径与表格完整性的父子分块流水线，并写入 tenant_id / doc_version 元数据' },
@@ -391,15 +386,15 @@ export const PROJECTS = [
       { id: 'proj2-5', text: '构建 50 题 Golden Dataset，跑通 Recall@5、忠实度与幻觉率消融对比表' }
     ],
     metrics: [
-      'Top-5 关键证据召回率较基线 Naive RAG 提升 +25% 以上',
-      '无答案边界问题诚实拒答率 >= 95%，显著压低业务幻觉',
-      '完整的端到端检索 + 精排耗时控制在 600ms 以内'
+      '前 5 条结果对标注证据的召回率，报告相对基线的变化',
+      '无答案问题的正确拒答率、有答案问题的误拒率',
+      '检索和精排的耗时分布，在相同数据集和硬件上对比'
     ]
   },
   {
     id: 'proj-multi-agent-research',
-    title: '多智能体深度研报与量化分析工作流系统',
-    level: 'L3 架构级',
+    title: '多智能体研报与数据核验',
+    level: '编排与复核',
     duration: '2~3 周',
     summary:
       '采用强类型 StateGraph 编排 Planner、Researcher、Python 沙箱 Analyst 与 Fact-Checker Reviewer 四类专职 Agent，自动完成多源信息采集、指标计算、事实交叉核验与可追溯研报交付。',
@@ -454,12 +449,12 @@ export const PROJECTS = [
       { id: 'proj3-2', text: '实现并行 Researcher 节点并做 URL/内容去重，避免重复 Token 消费' },
       { id: 'proj3-3', text: '接入隔离的 Python 代码执行沙箱完成精确指标核算，替代大模型口算' },
       { id: 'proj3-4', text: '实现 Reviewer 事实一致性核查节点，限制最多回退修订 2 轮防死循环' },
-      { id: 'proj3-5', text: '落地模型分层路由与全链路 Trace，在作品集中量化展示成本降幅与端到端延迟' }
+      { id: 'proj3-5', text: '落地模型分层路由与全链路 Trace，记录不同配置的成本与端到端延迟' }
     ],
     metrics: [
-      '财务/业务数值计算准确率 100%（全部经沙箱代码核验）',
-      '通过强弱模型分层路由，单份深度研报综合成本降低 >= 55%',
-      '支持任意节点失败后从 Checkpoint 续跑，无须从头烧 Token'
+      '与人工参考值一致的计算结果数，注明允许误差',
+      '在同一批任务中比较分层路由与单一模型的平均成本和事实错误数',
+      '模拟节点故障后从检查点恢复的成功率和重复执行次数'
     ]
   }
 ];
@@ -469,7 +464,7 @@ export const INTERVIEW_QUESTIONS = [
   {
     id: 'iq-1',
     category: '基础原理',
-    difficulty: '高频',
+    difficulty: '基础',
     question: 'Workflow（固定工作流）与 Autonomous Agent（自主智能体）的核心区别是什么？你在项目中如何做架构选型？',
     keyPoints: [
       '控制流归属：确定性代码编排 vs. LLM 运行时动态决策',
@@ -483,7 +478,7 @@ export const INTERVIEW_QUESTIONS = [
   {
     id: 'iq-2',
     category: '基础原理',
-    difficulty: '高频',
+    difficulty: '基础',
     question: '多轮 Agent 循环为什么很容易出现 Token 费用暴涨与“中间迷失（Lost in the Middle）”？如何从上下文工程角度治理？',
     keyPoints: [
       '每轮全量重传历史消息导致输入 Token 呈二次方增长（O(N^2)）',
@@ -498,14 +493,14 @@ export const INTERVIEW_QUESTIONS = [
     id: 'iq-3',
     category: '基础原理',
     difficulty: '进阶',
-    question: 'Structured Outputs（受限解码）是如何保证 100% 合法 JSON 的？设计 Schema 时有哪些容易忽略的提效细节？',
+    question: '结构化输出如何约束 JSON 格式？即使格式正确，应用仍需做哪些校验？',
     keyPoints: [
       '编译 JSON Schema 为有限状态机 / CFG 语法，在采样阶段 Mask 非法 Token',
-      'reasoning 字段前置以适配自回归从左到右生成',
+      '区分结构约束与业务校验，处理拒绝、截断与字段值错误',
       '警惕过度复杂的递归嵌套导致首次 Schema 编译延迟与推理能力微降'
     ],
     answer:
-      '受限解码（Constrained Decoding）在服务端将 JSON Schema 编译成语法状态机，在每一步生成 Token 前动态屏蔽所有会导致语法非法或违背类型/枚举约束的词表概率，因此能保证输出 100% 可被反序列化。\n\n三个实战细节：1）务必把 analysis / reasoning 字段放在分类结论字段之前，让自回归模型先推理再下判断；2）合理使用 enum 和简明 description 消除歧义，同时允许“insufficient_info”等兜底枚举防止强行瞎猜；3）保持 Schema 扁平清晰，避免过深嵌套与过多可选字段。',
+      '受限解码在生成过程中筛选符合语法约束的候选 Token，减少格式错误。实际支持的 Schema 特性因实现而异，应用还要单独处理拒绝、截断和无法解析的响应。\n\n设计时可以使用明确的类型和枚举，给信息不足的情况保留出口。解析后还要校验取值范围、字段间约束和访问权限，并用边界样本测试。',
     followUp: '面试官追问：开启严格 JSON 受限解码后，模型在复杂推理题上准确率有时会略微下降，为什么？如何缓解？'
   },
 
@@ -513,7 +508,7 @@ export const INTERVIEW_QUESTIONS = [
   {
     id: 'iq-4',
     category: '工具与MCP',
-    difficulty: '高频',
+    difficulty: '基础',
     question: '当企业内部有 100 多个 API 工具需要接入 Agent 时，直接全部塞进 tools 参数会出现什么问题？如何设计工具路由与发现架构？',
     keyPoints: [
       '上下文膨胀 + 相似工具混淆导致选择准确率骤降',
@@ -527,7 +522,7 @@ export const INTERVIEW_QUESTIONS = [
   {
     id: 'iq-5',
     category: '工具与MCP',
-    difficulty: '高频',
+    difficulty: '基础',
     question: '请讲清楚 MCP（Model Context Protocol）解决了什么痛点？它与传统 Function Calling 的关系是什么？',
     keyPoints: [
       '解决 M 个模型应用 × N 个数据源的重复胶水集成问题（M×N -> M+N）',
@@ -557,8 +552,8 @@ export const INTERVIEW_QUESTIONS = [
   {
     id: 'iq-7',
     category: 'RAG与记忆',
-    difficulty: '高频',
-    question: '线上 RAG 系统的回答准确率只有 65%，让你接手调优，你会按什么优先级排查并提升到 90%？',
+    difficulty: '基础',
+    question: '假设 RAG 系统在一组标注问题上的准确率为 65%，你会如何排查错误、设定目标并验证调整效果？',
     keyPoints: [
       '先建离线评测集拆解归因：区分“检索没召回”还是“召回了但生成没用对”',
       '数据与分块治理（版面/表格解析、标题上下文注入、父子块）',
@@ -593,7 +588,7 @@ export const INTERVIEW_QUESTIONS = [
       '检索相似旧记忆执行 ADD / UPDATE / DELETE 冲突合并与时间衰减'
     ],
     answer:
-      '生产级记忆系统不能简单做成“把每句对话全存进向量库”，而要具备选择性写入与生命周期管理：\n1）分层存储：当前会话用 Checkpointer 维护状态并折叠旧工具输出；跨会话分为语义记忆（结构化用户画像与持久偏好）和情景记忆（过往解决复杂任务的策略经验）。\n2）异步提炼管线：对话结束后在后台用轻量模型抽取值班/偏好等高价值事实，过滤无意义寒暄，零增加主链路延迟。\n3）冲突消解（Consolidation）：写入前先按 user_id 检索 Top-5 相似已有记忆，交由判定器决策执行 ADD（新增）、UPDATE（覆盖更新并记录 updated_at）、DELETE（用户明确撤销）或 NOOP（重复忽略），同时在 UI 暴露记忆查看与一键删除入口保障隐私合规。',
+      '生产级记忆系统不能简单做成“把每句对话全存进向量库”，而要具备选择性写入与生命周期管理：\n1）分层存储：当前会话用 Checkpointer 维护状态并折叠旧工具输出；跨会话分为语义记忆（结构化用户画像与持久偏好）和情景记忆（过往解决复杂任务的策略经验）。\n2）异步提炼管线：对话结束后在后台用轻量模型抽取值班/偏好等高价值事实，过滤无意义寒暄，并测量异步任务对主流程的影响。\n3）冲突消解（Consolidation）：写入前先按 user_id 检索 Top-5 相似已有记忆，交由判定器决策执行 ADD（新增）、UPDATE（覆盖更新并记录 updated_at）、DELETE（用户明确撤销）或 NOOP（重复忽略），同时在 UI 暴露记忆查看与一键删除入口保障隐私合规。',
     followUp: '面试官追问：如果两个部门的员工共用同一个企业客服 Agent，长期记忆的隔离粒度应该怎么设计？'
   },
 
@@ -601,7 +596,7 @@ export const INTERVIEW_QUESTIONS = [
   {
     id: 'iq-10',
     category: '多智能体与工程化',
-    difficulty: '高频',
+    difficulty: '基础',
     question: '如何评估是否该把单 Agent 拆成 Multi-Agent？多智能体落地上线最常见的三个坑是什么？',
     keyPoints: [
       '拆分的真实条件：上下文隔离、工具权限隔离、多任务并行加速',
@@ -636,7 +631,7 @@ export const INTERVIEW_QUESTIONS = [
       '高可用：多模型供应商 Fallback 容灾 + 指数退避 + 租户级限流与 Token 预算熔断'
     ],
     answer:
-      '生产级优化围绕“账单、体感、容灾”三条线展开：\n1）成本优化：用轻量高性价比模型承担意图分类、Query 改写、摘要和简单 FAQ，旗舰模型只负责核心规划与复杂综合；稳定头部 Prompt 吃满 KV Cache 折扣；对高频确定性查询增加语义缓存。\n2）延迟优化：服务端开启 Parallel Tool Calls 并行执行互不依赖的外部查询；接口采用结构化 SSE 流式协议，第一时间向前端推送工具进度事件与增量吐字，将首字感知延迟压到 1 秒内。\n3）高可用保障：接入多供应商网关，主模型出现 429 限流或 P95 抖动时自动无感切换至备选模型；对每个会话设置步数与 Token 硬上限，按租户做 QPS 与日预算隔离，防止单个异常流量打穿账单。',
+      '生产级优化围绕“账单、体感、容灾”三条线展开：\n1）成本优化：用轻量高性价比模型承担意图分类、Query 改写、摘要和简单 FAQ，旗舰模型只负责核心规划与复杂综合；稳定头部 Prompt 吃满 KV Cache 折扣；对高频确定性查询增加语义缓存。\n2）延迟优化：服务端开启 Parallel Tool Calls 并行执行互不依赖的外部查询；接口采用结构化 SSE 流式协议，第一时间向前端推送工具进度事件与增量吐字，分别测量首个进度事件和首个有效答案的延迟。\n3）高可用保障：接入多供应商网关，主模型出现 429 限流或 P95 抖动时自动无感切换至备选模型；对每个会话设置步数与 Token 硬上限，按租户做 QPS 与日预算隔离，防止单个异常流量打穿账单。',
     followUp: '面试官追问：在切换主备不同厂商的模型做容灾时，原本针对主模型精调的 System Prompt 效果下降怎么办？'
   }
 ];

@@ -1,7 +1,7 @@
-import { STAGES, COURSES, getCourseById, getCoursesByStage } from '../data/courses.js';
-import { DIAGNOSTIC_QUESTIONS, evaluateProfile } from '../data/career.js';
-import { GLOSSARY_CARDS, LANGUAGE_GUIDE } from '../data/concepts.js';
-import { store } from '../state/store.js';
+import { STAGES, COURSES, getCourseById, getCoursesByStage } from '../data/courses.js?v=trial2';
+import { DIAGNOSTIC_QUESTIONS, evaluateProfile, currentStudyProfile } from '../data/career.js?v=trial2';
+import { GLOSSARY_CARDS, LANGUAGE_GUIDE, ENGINEERING_DRILLS, quizOptionOrder } from '../data/concepts.js?v=trial2';
+import { store } from '../state/store.js?v=trial2';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -443,6 +443,8 @@ export function renderDashboard(container, ctx) {
   let glossaryQuery = '';
   const selectedAnswers = {};
   const mistakeRetestState = {};
+  const mistakeOrders = new Map();
+  let activePanel = 'mistakes';
 
   const glossaryCategories = [
     '全部',
@@ -543,7 +545,6 @@ export function renderDashboard(container, ctx) {
                 <h3 style="margin: 0 0 6px; font-size: 1.06rem; color: var(--text-primary);">${escapeHtml(item.lang)}</h3>
                 <div class="row" style="gap: 6px; flex-wrap: wrap;">
                   ${item.roleBadge ? `<span class="badge badge-accent">${escapeHtml(item.roleBadge)}</span>` : ''}
-                  ${item.marketShare ? `<span class="tag">${escapeHtml(item.marketShare)}</span>` : ''}
                 </div>
               </div>
             </div>
@@ -558,7 +559,7 @@ export function renderDashboard(container, ctx) {
 
             ${
               item.devTip
-                ? `<div class="af-lang-tip"><strong style="color: var(--text-primary);">转型建议：</strong>${escapeHtml(formatTextOrList(item.devTip))}</div>`
+                ? `<div class="af-lang-tip"><strong style="color: var(--text-primary);">练习建议：</strong>${escapeHtml(formatTextOrList(item.devTip))}</div>`
                 : ''
             }
           </article>
@@ -587,7 +588,7 @@ export function renderDashboard(container, ctx) {
 
     const bodyHtml =
       resolvedItems.length === 0
-        ? `<p style="margin: 0; font-size: 0.88rem; color: var(--text-secondary); line-height: 1.6;">目前 0 道待复盘错题 — 完成任意课程随堂测验后，答错的题目会自动收集到这里。</p>`
+        ? `<p style="margin: 0; font-size: 0.88rem; color: var(--text-secondary); line-height: 1.6;">暂无待复盘的错题。提交随堂测验后，答错的题目会显示在这里。</p>`
         : `
           <div class="mistake-list">
             ${resolvedItems
@@ -602,11 +603,15 @@ export function renderDashboard(container, ctx) {
                   Number.isInteger(item.chosenIndex) &&
                   Array.isArray(quiz.options) &&
                   quiz.options[item.chosenIndex] !== undefined
-                    ? `${letters[item.chosenIndex] || item.chosenIndex + 1}. ${quiz.options[item.chosenIndex]}`
+                    ? quiz.options[item.chosenIndex]
                     : '未记录选项';
 
-                const optionsHtml = (quiz.options || [])
-                  .map((opt, optIdx) => {
+                if (!mistakeOrders.has(key)) mistakeOrders.set(key, quizOptionOrder(quiz));
+                const order = mistakeOrders.get(key);
+                const correctPosition = order.indexOf(quiz.answerIndex);
+                const optionsHtml = order
+                  .map((optIdx, position) => {
+                    const opt = quiz.options[optIdx];
                     const cls = ['quiz-option'];
                     if (retest.chosenIdx === optIdx) {
                       cls.push(optIdx === quiz.answerIndex ? 'correct' : 'wrong');
@@ -619,7 +624,7 @@ export function renderDashboard(container, ctx) {
                         data-mistake-quiz="${escapeHtml(item.quizId)}"
                         data-mistake-opt="${optIdx}"
                       >
-                        <span class="af-mistake-opt-letter">${letters[optIdx] || optIdx + 1}</span>
+                        <span class="af-mistake-opt-letter">${letters[position] || position + 1}</span>
                         <span>${escapeHtml(opt)}</span>
                       </button>
                     `;
@@ -662,7 +667,7 @@ export function renderDashboard(container, ctx) {
                           <div class="af-mistake-explain">
                             <div class="row" style="gap: 8px; margin-bottom: 4px;">
                               <span class="badge badge-success">
-                                ${retest.isCorrect ? '重新作答正确 ✓' : `正确答案：${letters[quiz.answerIndex] || quiz.answerIndex + 1}`}
+                                ${retest.isCorrect ? '重新作答正确 ✓' : `正确答案：${letters[correctPosition] || correctPosition + 1}`}
                               </span>
                             </div>
                             <div>${escapeHtml(quiz.explanation || '')}</div>
@@ -681,7 +686,7 @@ export function renderDashboard(container, ctx) {
                               data-resolve-course="${escapeHtml(item.courseId)}"
                               data-resolve-quiz="${escapeHtml(item.quizId)}"
                             >
-                              已掌握，移出错题本 (+15 XP)
+                              移出错题本
                             </button>
                           `
                           : `
@@ -720,11 +725,33 @@ export function renderDashboard(container, ctx) {
           </div>
           ${
             resolvedItems.length > 0
-              ? `<span style="font-size: 0.8rem; color: var(--text-muted);">答对后移出错题本可获 +15 XP</span>`
+              ? `<span style="font-size: 0.8rem; color: var(--text-muted);">重做后可查看解析，或手动移出错题本。</span>`
               : ''
           }
         </div>
         ${bodyHtml}
+      </section>
+    `;
+  }
+
+  function renderNotesHtml(state) {
+    const notes = COURSES.filter((course) => state.notes?.[course.id]?.trim());
+    const items = notes.map((course) => `
+      <details class="card">
+        <summary>第 ${course.order} 课 · ${escapeHtml(course.title)}</summary>
+        <p class="af-note-body">${escapeHtml(state.notes[course.id])}</p>
+        <button type="button" class="btn btn-secondary btn-sm" data-lesson-nav="${escapeHtml(course.id)}">
+          返回课程编辑
+        </button>
+      </details>
+    `).join('');
+    return `
+      <section class="stack" id="af-notes-section">
+        <div class="row">
+          <h2 style="margin: 0; font-size: 1.18rem;">课程笔记</h2>
+          <span class="badge">${notes.length} 篇</span>
+        </div>
+        ${items || '<p class="card">还没有笔记。在课程末尾记下一个待验证的问题，之后可以在这里查看。</p>'}
       </section>
     `;
   }
@@ -746,11 +773,11 @@ export function renderDashboard(container, ctx) {
         <div class="row-between" style="flex-wrap: wrap; gap: 10px; align-items: center;">
           <div>
             <div class="row" style="gap: 8px; flex-wrap: wrap; margin-bottom: 4px;">
-              <h2 style="margin: 0; font-size: 1.14rem; color: var(--text-primary);">学习进度与笔记 · 导出 / 导入 & AI 复盘</h2>
-              <span class="tag">${stats.completedCount} 课 · ${notesCount} 篇笔记 · ${wrongCount} 道错题</span>
+              <h2 style="margin: 0; font-size: 1.14rem; color: var(--text-primary);">备份和恢复学习记录</h2>
+              <span class="tag">已读 ${stats.completedCount} 课 · ${notesCount} 篇笔记 · ${wrongCount} 道错题</span>
             </div>
             <p class="sync-note" style="margin: 0;">
-              本地备份会自动剔除你的 API Key，可安全在手机与电脑之间迁移进度，或一键导出 Markdown 给 AI 导师针对性复盘。
+              此处备份只含原课程的进度、笔记和错题等记录，不包含七天试学草稿和反馈。首周统计可在“首周复盘”中导出。导入会替换当前记录，请先导出一份。复制复盘报告只会写入剪贴板，分享前请检查敏感信息。
             </p>
           </div>
           <div class="sync-actions">
@@ -761,7 +788,7 @@ export function renderDashboard(container, ctx) {
               导入进度备份 (.json)
             </button>
             <button type="button" class="btn btn-primary btn-sm" data-action="copy-mentor-md">
-              复制学习笔记与错题给 AI 复盘
+              复制笔记与错题（Markdown）
             </button>
             <input
               type="file"
@@ -781,7 +808,8 @@ export function renderDashboard(container, ctx) {
     const stats = store.getStats();
     const completedSet = new Set(state.completedCourses || []);
     const nextCourse = getNextIncompleteCourse(state.completedCourses);
-    const hasProfile = Boolean(state.profile);
+    const profile = currentStudyProfile(state.profile);
+    const hasProfile = Boolean(profile);
     const showDiagnosticForm = !hasProfile || isRetakingDiagnostic;
 
     const ctaLabel =
@@ -798,7 +826,7 @@ export function renderDashboard(container, ctx) {
 
     const diagnosticHtml = showDiagnosticForm
       ? renderDiagnosticForm(answeredCount, hasProfile)
-      : renderProfileCard(state.profile, completedSet);
+      : renderProfileCard(profile, completedSet);
 
     const stagesHtml = STAGES.map((stage) => {
       const stageCourses = getCoursesByStage(stage.id) || [];
@@ -825,7 +853,7 @@ export function renderDashboard(container, ctx) {
         <article class="card card-interactive af-stage-card" data-stage-nav="${escapeHtml(stage.id)}" role="button" tabindex="0">
           <div class="row-between" style="gap: 8px; align-items: flex-start;">
             <span class="badge badge-accent">Stage ${escapeHtml(stage.number)}</span>
-            <span class="tag">${escapeHtml(stage.duration)}</span>
+            <span class="tag">${stageCourses.length} 课</span>
           </div>
           <div>
             <h3 style="margin: 0 0 6px; font-size: 1.06rem; color: var(--text-primary);">${escapeHtml(stage.title)}</h3>
@@ -833,7 +861,7 @@ export function renderDashboard(container, ctx) {
           </div>
           <div>
             <div class="row-between" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">
-              <span>阶段完成度</span>
+              <span>本阶段已读</span>
               <span>${doneCount} / ${stageCourses.length} 课 (${stagePercent}%)</span>
             </div>
             <div class="progress-bar">
@@ -847,98 +875,16 @@ export function renderDashboard(container, ctx) {
       `;
     }).join('');
 
-    container.innerHTML = `
-      <div class="stack-lg">
-        <section class="af-hero">
-          <div class="af-hero-top">
-            <div class="af-hero-copy">
-              <div class="row" style="gap: 8px; flex-wrap: wrap;">
-                <span class="badge badge-accent">AgentForge · AI Agent 工程师转型实战营</span>
-                ${
-                  state.profile?.badge
-                    ? `<span class="badge badge-success">${escapeHtml(state.profile.badge)}</span>`
-                    : `<span class="badge">4 阶段 · ${escapeHtml(stats.totalCourses)} 门核心实战课</span>`
-                }
-              </div>
-              <h1 class="af-hero-title">从传统开发到 AI Agent 架构师的系统化进阶</h1>
-              <p class="af-hero-subtitle">
-                通过原理精讲、架构图解、可运行代码范例、ReAct/MCP 交互实验与简历级项目蓝图，系统构建可落地的生产级智能体工程能力。
-              </p>
-            </div>
-            <div class="card" style="min-width: 196px; padding: 14px 16px; background: var(--bg-surface);">
-              <div class="stat-label">当前段位</div>
-              <div class="stat-value" style="font-size: 1.2rem; margin: 4px 0;">${escapeHtml(stats.levelName)}</div>
-              <div class="row-between" style="font-size: 0.82rem; color: var(--text-muted);">
-                <span>累计经验值</span>
-                <strong style="color: var(--accent);">${escapeHtml(stats.xp)} XP</strong>
-              </div>
-            </div>
-          </div>
-
-          <div class="af-hero-progress">
-            <div class="row-between" style="margin-bottom: 8px; font-size: 0.88rem;">
-              <strong style="color: var(--text-primary);">总体转型进度</strong>
-              <span style="color: var(--text-secondary);">已完成 <strong>${stats.completedCount}</strong> / ${stats.totalCourses} 门课 · <strong>${stats.percent}%</strong></span>
-            </div>
-            <div class="progress-bar">
-              <div class="progress-fill" style="width: ${stats.percent}%;"></div>
-            </div>
-          </div>
-
-          <div class="af-hero-actions">
-            <button type="button" class="btn btn-primary" data-action="continue-learning">
-              <span>${ctaLabel}</span>
-            </button>
-            <button type="button" class="btn btn-secondary" data-action="open-sandbox">
-              <span>进入 Agent 实验室</span>
-            </button>
-            <button type="button" class="btn btn-ghost" data-action="open-roadmap">
-              <span>浏览完整路线图</span>
-            </button>
-            ${
-              nextCourse
-                ? `<span class="af-next-hint">下一节：第 ${escapeHtml(nextCourse.order)} 课 · ${escapeHtml(nextCourse.title)}</span>`
-                : ''
-            }
-          </div>
-        </section>
-
-        <section class="grid-4">
-          <div class="stat-card">
-            <div class="stat-label">已完成课程</div>
-            <div class="stat-value">${stats.completedCount} <span style="font-size: 0.95rem; font-weight: 500; color: var(--text-muted);">/ ${stats.totalCourses}</span></div>
-            <div class="af-stat-sub">总进度 ${stats.percent}%</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">测验 / 工程闯关</div>
-            <div class="stat-value">${stats.passedQuizzesCount} <span style="font-size: 0.95rem; font-weight: 500; color: var(--text-muted);">/ ${stats.completedDrillsCount ?? 0} 闯关</span></div>
-            <div class="af-stat-sub">随堂测验通过 · 零 Key 工程闯关</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">已掌握面试题</div>
-            <div class="stat-value">${stats.masteredInterviewsCount}</div>
-            <div class="af-stat-sub">高频 Agent 架构问答</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">当前等级</div>
-            <div class="stat-value" style="font-size: 1.35rem;">${escapeHtml(stats.levelName)}</div>
-            <div class="af-stat-sub">${stats.xp} XP · 持续进阶中</div>
-          </div>
-        </section>
-
-        <section class="card" id="af-diagnostic-section">
-          ${diagnosticHtml}
-        </section>
-
+    const glossaryHtml = `
         <section class="stack" style="gap: 16px;" id="af-glossary-section">
           <div class="row-between" style="flex-wrap: wrap; gap: 10px; align-items: flex-end;">
             <div>
               <div class="row" style="gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
-                <h2 style="margin: 0; font-size: 1.2rem; color: var(--text-primary);">传统研发秒懂 · 核心概念人话对照</h2>
+                <h2 style="margin: 0; font-size: 1.2rem; color: var(--text-primary);">核心术语</h2>
                 <span class="badge badge-accent">${(GLOSSARY_CARDS || []).length} 个核心术语</span>
               </div>
               <p style="margin: 0; font-size: 0.88rem; color: var(--text-secondary);">
-                把晦涩的 AI Agent 术语翻译成传统后端/前端工程师熟悉的协议、接口与架构类比。
+                通过常见的接口和系统设计理解 Agent 概念。
               </p>
             </div>
           </div>
@@ -974,15 +920,17 @@ export function renderDashboard(container, ctx) {
           </div>
         </section>
 
+    `;
+
+    const languagesHtml = `
         <section class="stack" style="gap: 16px;" id="af-lang-guide-section">
           <div class="row-between" style="flex-wrap: wrap; gap: 10px; align-items: flex-end;">
             <div>
               <div class="row" style="gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
-                <h2 style="margin: 0; font-size: 1.2rem; color: var(--text-primary);">市场语言选型指南（Python / TS / 需要学 Java 吗？）</h2>
-                <span class="badge badge-success">转型技术栈避坑</span>
+                <h2 style="margin: 0; font-size: 1.2rem; color: var(--text-primary);">如何选择开发语言</h2>
               </div>
               <p style="margin: 0; font-size: 0.88rem; color: var(--text-secondary);">
-                明确 AI Agent 工程岗位的主力语言分工，把原有工程经验最大化转化为转型优势。
+                从项目需求和已有经验出发，选一门语言完成第一次练习。
               </p>
             </div>
           </div>
@@ -992,32 +940,92 @@ export function renderDashboard(container, ctx) {
           </div>
         </section>
 
-        ${renderMistakePanelHtml(state)}
+    `;
 
-        ${renderSyncPanelHtml(state, stats)}
-
+    const stagesPanelHtml = `
         <section class="stack" style="gap: 14px;">
           <div class="row-between" style="flex-wrap: wrap; gap: 10px;">
             <div>
-              <h2 style="margin: 0 0 4px; font-size: 1.2rem; color: var(--text-primary);">4 阶段核心能力路线总览</h2>
-              <p style="margin: 0; font-size: 0.88rem; color: var(--text-secondary);">点击任意阶段直接进入对应路线筛选视图</p>
+              <h2 style="margin: 0 0 4px; font-size: 1.2rem; color: var(--text-primary);">课程阅读记录</h2>
+              <p style="margin: 0; font-size: 0.88rem; color: var(--text-secondary);">选择一个阶段查看课程内容。</p>
             </div>
-            <button type="button" class="btn btn-ghost btn-sm" data-action="open-roadmap">查看全部 12 门课程 →</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="open-roadmap">查看全部 ${COURSES.length} 门课程 →</button>
           </div>
           <div class="grid-2">
             ${stagesHtml}
           </div>
         </section>
 
+    `;
+
+    const quizCourses = COURSES.filter(c => c.quiz?.length);
+    const passed = quizCourses.filter(c => {
+      const score = state.quizScores?.[c.id];
+      return score?.total > 0 && score.score / score.total >= 0.6;
+    }).length;
+    const drillsPassed = ENGINEERING_DRILLS.filter(d => state.completedDrills?.includes(d.id)).length;
+    const statsCards = [
+      ['已读课程', `${stats.completedCount} / ${stats.totalCourses}`, '手动标记已读'],
+      ['测验通过', `${passed} / ${quizCourses.length}`, '按每课最近成绩统计'],
+      ['工程闯关', `${drillsPassed} / ${ENGINEERING_DRILLS.length}`, '通过的独立关卡'],
+      ['学习活跃度', `${stats.xp} XP`, '仅记录学习活动'],
+    ];
+
+    const panels = [
+      ['mistakes', `错题 (${stats.wrongQuestionsCount ?? 0})`, () => renderMistakePanelHtml(state)],
+      ['notes', `笔记 (${stats.notesCount ?? 0})`, () => renderNotesHtml(state)],
+      ['glossary', '术语卡片', () => glossaryHtml],
+      ['backup', '备份与恢复', () => backupHtml],
+      ['reading', '已读记录', () => stagesPanelHtml],
+      ['languages', '语言选择', () => languagesHtml],
+      ['recommend', '选课建议', () => `<section class="card" id="af-diagnostic-section">${diagnosticHtml}</section>`],
+    ];
+
+    const backupHtml = `
+        ${renderSyncPanelHtml(state, stats)}
         <footer class="af-footer-reset">
-          <span>所有学习进度、测验成绩与笔记均保存在本地浏览器中。</span>
+          <span>记录保存在当前浏览器中。清空前请先备份。</span>
           <button type="button" class="btn btn-ghost btn-sm" data-action="reset-progress">
             ${confirmResetPending ? '再次点击确认清空全部进度' : '重置学习进度'}
           </button>
         </footer>
-      </div>
     `;
 
+    const current = panels.find(([id]) => id === activePanel);
+    container.innerHTML = `
+      <div class="stack-lg af-library">
+        <header class="section-header">
+          <div>
+            <h1 class="af-hero-title">学习记录与资料库</h1>
+            <p>查看本地记录，复盘错题，查阅术语。</p>
+          </div>
+          <div class="row">
+            <button type="button" class="btn btn-primary btn-sm" data-action="continue-learning">${ctaLabel}</button>
+            <a class="btn btn-secondary btn-sm" href="#plan">10 周计划</a>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="open-sandbox">实验室</button>
+          </div>
+        </header>
+        <section class="grid-4" aria-label="学习记录">
+          ${statsCards.map(([label, value, description]) => `
+            <div class="stat-card">
+              <div class="stat-label">${label}</div>
+              <div class="stat-value">${escapeHtml(value)}</div>
+              <div class="af-stat-sub">${description}</div>
+            </div>
+          `).join('')}
+        </section>
+        <div class="pill-bar" role="group" aria-label="资料库分类">
+          ${panels.map(([id, label]) => `
+            <button type="button" class="toggle-chip ${activePanel === id ? 'active' : ''}"
+              aria-pressed="${activePanel === id}" aria-controls="af-library-panel"
+              data-library-panel="${id}">${escapeHtml(label)}</button>
+          `).join('')}
+        </div>
+        <div id="af-library-panel" class="stack" role="region" aria-label="${escapeHtml(current[1])}">
+          ${current[2]()}
+        </div>
+      </div>
+    `;
     bindEvents(nextCourse, showDiagnosticForm);
   }
 
@@ -1060,11 +1068,11 @@ export function renderDashboard(container, ctx) {
         <div class="row-between" style="flex-wrap: wrap; gap: 10px;">
           <div>
             <div class="row" style="gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
-              <h2 style="margin: 0; font-size: 1.18rem; color: var(--text-primary);">AI Agent 转型背景诊断自测</h2>
-              <span class="badge badge-accent">${DIAGNOSTIC_QUESTIONS.length} 题 · 定制专属路径</span>
+              <h2 style="margin: 0; font-size: 1.18rem; color: var(--text-primary);">选修建议</h2>
+              <span class="badge badge-accent">${DIAGNOSTIC_QUESTIONS.length} 题 · 可选</span>
             </div>
             <p style="margin: 0; font-size: 0.88rem; color: var(--text-secondary);">
-              根据你的技术背景与目标方向，智能生成优先学习的重点模块、核心课程与预计转型周期。
+              根据技术背景、实践经验和兴趣推荐精读课程。你也可以直接使用 10 周计划。
             </p>
           </div>
           ${
@@ -1080,10 +1088,10 @@ export function renderDashboard(container, ctx) {
 
         <div class="row-between" style="flex-wrap: wrap; gap: 12px; padding-top: 4px;">
           <span id="af-diag-counter" style="font-size: 0.88rem; color: var(--text-secondary);">
-            已完成 <strong>${answeredCount}</strong> / ${DIAGNOSTIC_QUESTIONS.length} 题
+            已回答 <strong>${answeredCount}</strong> / ${DIAGNOSTIC_QUESTIONS.length} 题
           </span>
           <button type="button" class="btn btn-primary" data-action="submit-diagnostic">
-            生成专属转型方案
+            查看课程建议
           </button>
         </div>
       </div>
@@ -1114,14 +1122,10 @@ export function renderDashboard(container, ctx) {
         <div class="row-between" style="flex-wrap: wrap; gap: 12px; align-items: flex-start;">
           <div>
             <div class="row" style="gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
-              <span class="badge badge-success">${escapeHtml(profile.badge || '专属转型方案')}</span>
-              ${
-                profile.estimatedWeeks
-                  ? `<span class="badge badge-accent">预计转型周期：${escapeHtml(profile.estimatedWeeks)} 周</span>`
-                  : ''
-              }
+              <span class="badge badge-success">${escapeHtml(profile.badge || '学习建议')}</span>
+              <a class="badge badge-accent" href="#plan">查看 10 周计划 →</a>
             </div>
-            <h2 style="margin: 0; font-size: 1.24rem; color: var(--text-primary);">${escapeHtml(profile.title || '你的 AI Agent 专属学习路线')}</h2>
+            <h2 style="margin: 0; font-size: 1.24rem; color: var(--text-primary);">${escapeHtml(profile.title || '精读课程建议')}</h2>
           </div>
           <button type="button" class="btn btn-ghost btn-sm" data-action="retake-diagnostic">
             重新测评
@@ -1134,7 +1138,7 @@ export function renderDashboard(container, ctx) {
           focusHtml
             ? `
               <div class="stack" style="gap: 8px;">
-                <div style="font-size: 0.84rem; font-weight: 600; color: var(--text-muted);">核心补强与重点能力</div>
+                <div style="font-size: 0.84rem; font-weight: 600; color: var(--text-muted);">建议关注</div>
                 <div class="row" style="gap: 8px; flex-wrap: wrap;">${focusHtml}</div>
               </div>
             `
@@ -1145,7 +1149,7 @@ export function renderDashboard(container, ctx) {
           recCoursesHtml
             ? `
               <div class="stack" style="gap: 8px;">
-                <div style="font-size: 0.84rem; font-weight: 600; color: var(--text-muted);">优先推荐精读课程（点击直达）</div>
+                <div style="font-size: 0.84rem; font-weight: 600; color: var(--text-muted);">建议精读的课程</div>
                 <div class="af-rec-grid">${recCoursesHtml}</div>
               </div>
             `
@@ -1156,6 +1160,16 @@ export function renderDashboard(container, ctx) {
   }
 
   function bindEvents(nextCourse, showDiagnosticForm) {
+    container.querySelectorAll('[data-library-panel]').forEach((button) => {
+      button.addEventListener('click', () => {
+        if (activePanel === button.dataset.libraryPanel) return;
+        activePanel = button.dataset.libraryPanel;
+        confirmResetPending = false;
+        render();
+        container.querySelector('[data-library-panel][aria-pressed="true"]')?.focus({ preventScroll: true });
+      });
+    });
+
     const continueBtn = container.querySelector('[data-action="continue-learning"]');
     if (continueBtn) {
       continueBtn.addEventListener('click', () => {
@@ -1282,7 +1296,7 @@ export function renderDashboard(container, ctx) {
           );
           const counterEl = container.querySelector('#af-diag-counter');
           if (counterEl) {
-            counterEl.innerHTML = `已完成 <strong>${count}</strong> / ${DIAGNOSTIC_QUESTIONS.length} 题`;
+            counterEl.innerHTML = `已回答 <strong>${count}</strong> / ${DIAGNOSTIC_QUESTIONS.length} 题`;
           }
         });
       });
@@ -1296,14 +1310,14 @@ export function renderDashboard(container, ctx) {
               const card = container.querySelector(`[data-diag-card="${CSS.escape(q.id)}"]`);
               if (card) card.classList.add('is-missing');
             });
-            ctx.toast(`请先完成剩余 ${missing.length} 道诊断题`, 'warning');
+            ctx.toast(`还有 ${missing.length} 道题未作答`, 'warning');
             return;
           }
 
           const profile = evaluateProfile({ ...selectedAnswers });
           store.saveProfile(profile);
           isRetakingDiagnostic = false;
-          ctx.toast('已生成你的专属 AI Agent 转型方案！', 'success');
+          ctx.toast('已生成精读课程建议。', 'success');
           render();
         });
       }
@@ -1331,7 +1345,7 @@ export function renderDashboard(container, ctx) {
         };
 
         if (isCorrect) {
-          ctx.toast('重新作答正确！可点击「已掌握，移出错题本」领取 +15 XP', 'success');
+          ctx.toast('回答正确，可以移出错题本。', 'success');
         } else {
           ctx.toast('该选项不正确，可查看解析或再试一次', 'warning');
         }
@@ -1358,16 +1372,13 @@ export function renderDashboard(container, ctx) {
       btn.addEventListener('click', () => {
         const courseId = btn.dataset.resolveCourse;
         const quizId = btn.dataset.resolveQuiz;
-        const prevXp = store.getStats().xp;
         if (typeof store.resolveWrongQuestion === 'function') {
           store.resolveWrongQuestion(courseId, quizId);
         }
-        const deltaXp = store.getStats().xp - prevXp;
-        delete mistakeRetestState[`${courseId}::${quizId}`];
-        ctx.toast(
-          deltaXp > 0 ? `已掌握并移出错题本！+${deltaXp} XP` : '已移出错题本',
-          'success'
-        );
+        const key = `${courseId}::${quizId}`;
+        delete mistakeRetestState[key];
+        mistakeOrders.delete(key);
+        ctx.toast('已移出错题本', 'success');
         render();
       });
     });
@@ -1382,7 +1393,7 @@ export function renderDashboard(container, ctx) {
         const jsonStr = store.exportBackupJson();
         const filename = `agentforge-backup-${formatDateStamp()}.json`;
         downloadTextFile(filename, jsonStr);
-        ctx.toast(`已导出 ${filename}（已自动剔除 API Key，安全可分享）`, 'success');
+        ctx.toast(`已导出 ${filename}，请妥善保管备份`, 'success');
       });
     }
 
@@ -1410,9 +1421,11 @@ export function renderDashboard(container, ctx) {
           const s = result.summary || {};
           isRetakingDiagnostic = false;
           confirmResetPending = false;
+          mistakeOrders.clear();
+          Object.keys(selectedAnswers).forEach((k) => delete selectedAnswers[k]);
           Object.keys(mistakeRetestState).forEach((k) => delete mistakeRetestState[k]);
           ctx.toast(
-            `导入成功：已恢复 ${s.completedCourses ?? 0} 门课、${s.notesCount ?? 0} 篇笔记、${s.wrongQuestionsCount ?? 0} 道错题`,
+            `导入成功：已恢复 ${s.completedCourses ?? 0} 门已读课程、${s.notesCount ?? 0} 篇笔记、${s.wrongQuestionsCount ?? 0} 道错题`,
             'success'
           );
           render();
@@ -1434,7 +1447,7 @@ export function renderDashboard(container, ctx) {
         const md = store.buildMentorReviewMarkdown(COURSES);
         const ok = await copyTextToClipboard(md);
         if (ok) {
-          ctx.toast('已复制 Markdown 复盘报告，直接发给 AI 即可开始测评！', 'success');
+          ctx.toast('复盘报告已复制到剪贴板，分享前请检查敏感信息。', 'success');
         } else {
           ctx.toast('自动复制失败，请检查浏览器剪贴板权限', 'warning');
         }
@@ -1454,6 +1467,7 @@ export function renderDashboard(container, ctx) {
         isRetakingDiagnostic = false;
         Object.keys(selectedAnswers).forEach((k) => delete selectedAnswers[k]);
         Object.keys(mistakeRetestState).forEach((k) => delete mistakeRetestState[k]);
+        mistakeOrders.clear();
         store.resetProgress();
         ctx.toast('学习进度已重置', 'info');
         render();

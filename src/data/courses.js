@@ -1,12 +1,13 @@
 // AgentForge · AI Agent 工程师转型实战营 — 核心课程体系数据
 
+// 主题索引，周次与十周学习计划一致。每课时长为建议阅读时间。
 export const STAGES = [
   {
     id: 'stage-1',
     number: 1,
     title: 'LLM 原理与提示词工程重塑',
     subtitle: '打破传统软件确定性思维，建立面向概率模型的 Agent 推理范式',
-    duration: '第 1-2 周 · 约 6 小时',
+    duration: '第1–2周',
     color: '#6366f1',
     summary:
       '理解大模型上下文窗口、Token 采样与注意力机制对工程落地的约束，掌握结构化输出契约，并构建具备 ReAct 规划与反思能力的单智能体循环。'
@@ -15,8 +16,8 @@ export const STAGES = [
     id: 'stage-2',
     number: 2,
     title: 'Tool Use、Function Calling 与 MCP 协议',
-    subtitle: '赋予模型连接外部 API、数据库与本地开发环境的执行双手',
-    duration: '第 3-4 周 · 约 8 小时',
+    subtitle: '将 API、数据库与本地工具接入 Agent，并明确执行权限',
+    duration: '第3–4周',
     color: '#0ea5e9',
     summary:
       '精通 JSON Schema 工具契约设计、参数校验与重试策略，深入解构 Anthropic MCP 标准协议，落地沙箱隔离与人机协同审批机制。'
@@ -25,8 +26,8 @@ export const STAGES = [
     id: 'stage-3',
     number: 3,
     title: 'RAG 检索增强与 Agent Memory 记忆架构',
-    subtitle: '突破参数知识边界与上下文遗忘瓶颈，打造高准确度垂直领域大脑',
-    duration: '第 5-6 周 · 约 9 小时',
+    subtitle: '检索可追溯的证据，管理多轮对话和跨会话记忆',
+    duration: '第5–7周',
     color: '#10b981',
     summary:
       '从文档解析、语义分块与混合检索出发，进阶至 Query 改写、Rerank 精排与 Agentic RAG，并完整实现长短期记忆与状态持久化。'
@@ -35,8 +36,8 @@ export const STAGES = [
     id: 'stage-4',
     number: 4,
     title: 'Multi-Agent 多智能体编排、评测与工程上线',
-    subtitle: '从 Demo 走向百万级调用生产环境：编排、评测、监控与安全护栏',
-    duration: '第 7-8 周 · 约 10 小时',
+    subtitle: '从多智能体协作到上线前的质量、延迟与成本检查',
+    duration: '第8–10周',
     color: '#f59e0b',
     summary:
       '设计高可控的多智能体状态图协作模式，建立基于 Trajectory 与 LLM-as-Judge 的自动化评测闭环，攻克流式体验、成本延迟与安全合规难题。'
@@ -50,7 +51,7 @@ export const COURSES = [
     stageId: 'stage-1',
     order: 1,
     title: '从 ChatBot 到自主 Agent：大模型核心机制与范式跃迁',
-    subtitle: '为什么“套壳对话”不是 Agent？理解控制权反转、上下文工程与执行闭环',
+    subtitle: '从一个排障任务看模型如何选择工具、读取观测和停止执行',
     duration: '40 分钟',
     difficulty: '入门',
     tags: ['Agent 架构', 'Context Window', 'KV Cache', '范式转型'],
@@ -100,7 +101,7 @@ export const COURSES = [
         heading: '传统软件工程 vs. AI Agent 工程的思维转换',
         paragraphs: [
           '传统后端或前端系统遵循确定性控制流（Deterministic Control Flow）：开发者用 if/else、状态机和路由表显式写死每一条执行路径。而在 AI Agent 系统中，控制流交由大语言模型在运行时根据当前上下文动态决策。',
-          '这并不意味着“把一切交给大模型”。Anthropic 在《Building Effective Agents》中指出：最成功的生产级系统往往是“确定性编排骨架 + 局部自主推理节点”的混合体。工程师的核心职责从编写分支逻辑，转变为设计清晰的上下文边界、原子工具和容错回退机制。'
+          '以支付超时排查为例，模型可以决定先查哪个渠道，程序负责限制可用工具、执行权限和最大步数。若查不到数据，程序还需要提供明确的退出路径，让用户知道缺少什么证据。'
         ],
         bullets: [
           'ChatBot（单轮/多轮问答）：输入文本 -> 模型生成文本，无法主动改变外部世界状态。',
@@ -119,14 +120,14 @@ export const COURSES = [
           '即使不从零训练模型，Agent 工程师也必须深刻理解推理引擎的物理约束，否则会在生产环境中遭遇难以排查的延迟飙升、注意力丢失与成本失控。'
         ],
         bullets: [
-          'KV Cache 与前缀复用（Prompt Caching）：System Prompt 与工具定义放在消息最前面且保持字节级稳定，可将多轮 Agent 循环的输入成本与首字延迟（TTFT）降低 50%~80%。',
+          '前缀复用（Prompt Caching）可以复用已计算的 KV Cache。将稳定的系统指令和工具声明放在前面。对支持缓存的服务，比较命中前后的计费输入量和首字延迟（TTFT）。',
           '“中间迷失”（Lost in the Middle）：即使上下文支持 128K~1M Token，塞入过多无关日志和网页正文依然会显著稀释关键约束的注意力权重，上下文工程的本质是“做减法”。',
-          '采样参数控制：Agent 的工具选择与路由阶段应将 temperature 设为 0 或 0.1，追求最大确定性；仅在内容创意发散阶段调高温度。'
+          '模型自回归地逐个生成 Token。服务支持调温时，可用较低的 temperature 减少工具选择的随机性。即使温度为 0，也要校验每次调用的权限、参数和结果。'
         ]
       }
     ],
     codeExample: {
-      title: '最小可运行 Agent 执行循环（Python 伪生产骨架）',
+      title: 'Agent 执行循环（Python 伪代码，需接入模型与工具）',
       language: 'python',
       code: `from typing import Any, Callable
 
@@ -145,7 +146,7 @@ def run_agent_loop(
         resp = llm_client.chat(
             messages=messages,
             tools=list(tools.keys()),
-            temperature=0.0,  # 工具决策保持确定性
+            temperature=0.0,  # 降低随机性，仍需校验
         )
 
         # 1. 模型认为信息已足够，直接给出最终答案
@@ -159,8 +160,8 @@ def run_agent_loop(
             fn = tools.get(call.name)
             try:
                 output = fn(**call.arguments) if fn else f"Error: unknown tool {call.name}"
-            except Exception as exc:
-                output = f"ToolError({call.name}): {exc}"  # 把异常反馈给模型以便自愈
+            except Exception:
+                output = "ToolError: 工具执行失败，请检查参数或改用其他方案"
 
             messages.append({
                 "role": "tool",
@@ -170,11 +171,11 @@ def run_agent_loop(
 
     return "已达到最大步数限制，请缩小排查范围或人工介入。"`,
       explanation:
-        '生产级 Agent 循环的核心要素都体现在这 35 行代码中：max_steps 熔断上限防止死循环烧钱；异常捕获转为 Observation 让模型具备自我纠错能力；输出截断保护上下文信噪比。'
+        '这段伪代码演示模型请求工具、程序回传观测、模型再次决策的顺序。max_steps 限制循环轮数。llm_client 和工具注册表需要自行实现，接入前还需补充参数校验、权限、超时和总预算。单条输出截断无法限制整个上下文的长度。'
     },
     pitfalls: [
       '忘记设置 max_steps 与 Token 预算上限，导致模型在报错工具上陷入无限重试循环。',
-      '每次循环在 System Prompt 中动态拼接精确到秒的当前时间戳，导致服务端 Prompt Caching 每次全部失效。',
+      '每次循环在 System Prompt 中动态拼接精确到秒的当前时间戳，可能缩短可复用的前缀。',
       '把“能不能用 Agent”当成目标而非手段，在简单 CRUD 场景中过度设计引发延迟与不稳定。'
     ],
     quiz: [
@@ -189,7 +190,7 @@ def run_agent_loop(
         ],
         answerIndex: 1,
         explanation:
-          'KV Cache 依赖精确的 Token 前缀匹配。保持头部 System Prompt 与工具声明字节级不变、仅向尾部 append 新消息，才能稳定命中前缀缓存。'
+          '在支持前缀缓存的服务中，先放稳定指令、再追加动态消息，有助于复用相同前缀。是否命中还取决于服务的最短长度、有效期等条件。'
       },
       {
         id: 'q-1-2',
@@ -218,8 +219,8 @@ def run_agent_loop(
     tags: ['System Prompt', 'JSON Schema', 'Structured Outputs', 'Few-Shot'],
     objectives: [
       '掌握生产级 System Prompt 的模块化分层结构（角色、边界、规则、输出格式、边界案例）',
-      '使用 Structured Outputs / Pydantic 消除 JSON 解析失败与字段漂移',
-      '学会利用 XML 标签隔离用户输入，降低提示词注入与指令污染风险'
+      '用 Structured Outputs 和 Pydantic 约束字段，处理解析失败与字段漂移',
+      '用 XML 标签区分指令和输入，在执行层独立校验权限'
     ],
     diagramSvg: `<svg viewBox="0 0 640 220" width="100%" role="img" aria-label="工程级 System Prompt 分层结构" xmlns="http://www.w3.org/2000/svg">
   <rect x="8" y="8" width="624" height="204" rx="12" fill="var(--bg-surface)" stroke="var(--border)" stroke-width="1"/>
@@ -235,7 +236,7 @@ def run_agent_loop(
   <text x="42" y="150" fill="var(--text-primary)" font-size="12">3. Few-Shot Examples · 覆盖边界 Case 的正反例</text>
 
   <rect x="28" y="170" width="350" height="30" rx="8" fill="var(--bg-elevated)" stroke="var(--warning)" stroke-width="1.2"/>
-  <text x="42" y="189" fill="var(--text-primary)" font-size="12">4. Delimited Context · &lt;user_input&gt; 安全隔离区</text>
+  <text x="42" y="189" fill="var(--text-primary)" font-size="12">4. Delimited Context · &lt;user_input&gt; 输入分隔符</text>
 
   <line x1="378" y1="125" x2="424" y2="125" stroke="var(--accent)" stroke-width="1.8"/>
   <polygon points="424,120 434,125 424,130" fill="var(--accent)"/>
@@ -243,9 +244,9 @@ def run_agent_loop(
   <rect x="436" y="64" width="176" height="122" rx="12" fill="var(--bg-elevated)" stroke="var(--success)" stroke-width="1.5"/>
   <text x="524" y="92" text-anchor="middle" fill="var(--success)" font-size="13" font-weight="700">Structured Output</text>
   <text x="524" y="114" text-anchor="middle" fill="var(--text-primary)" font-size="11">Constrained Decoding</text>
-  <text x="524" y="135" text-anchor="middle" fill="var(--text-secondary)" font-size="10">100% 合规 JSON Schema</text>
-  <text x="524" y="155" text-anchor="middle" fill="var(--text-muted)" font-size="10">直接反序列化入业务代码</text>
-  <text x="524" y="174" text-anchor="middle" fill="var(--text-muted)" font-size="10">零正则清洗成本</text>
+  <text x="524" y="135" text-anchor="middle" fill="var(--text-secondary)" font-size="10">按 JSON Schema 约束</text>
+  <text x="524" y="155" text-anchor="middle" fill="var(--text-muted)" font-size="10">检查拒答与输出截断</text>
+  <text x="524" y="174" text-anchor="middle" fill="var(--text-muted)" font-size="10">校验字段与业务规则</text>
 </svg>`,
     sections: [
       {
@@ -257,18 +258,18 @@ def run_agent_loop(
         bullets: [
           '使用 XML 分隔符（如 <context>、<user_query>、<policy>）显式区分系统规则与外部不可信文本。',
           'Few-Shot 示例不必多，2~3 个精准覆盖“正常路径 + 歧义路径 + 拒答路径”的样本往往胜过 1000 字解释。',
-          '在输出 Schema 中增加一个前置的 reasoning 字段，可以自然激发模型在输出结论前完成思维链推演。'
+          '在输出中保留 evidence 字段，引用工单里的简短依据，方便核对分类。XML 标签只帮助区分文本，授权和校验仍由程序执行。'
         ]
       },
       {
         heading: 'Structured Outputs：告别正则表达式提取 JSON',
         paragraphs: [
-          '早期开发者只能通过 Prompt 祈求模型“只返回纯 JSON，不要带 markdown 代码块”，却仍频繁遇到尾随逗号、字段名拼错或类型不符的问题。现代推理引擎提供的 Structured Outputs（受限解码 / Grammar-Constrained Decoding）会在 Token 采样阶段直接屏蔽违反 JSON Schema 的候选词，保证输出 100% 可解析。'
+          '只在提示词中要求 JSON，仍可能收到字段缺失或类型错误的内容。受限解码可以根据服务支持的 JSON Schema 限制候选 Token。先检查响应是否拒答或截断，再解析字段，最后按业务规则核实内容。'
         ],
         callout: {
           type: 'tip',
-          title: '字段顺序决定推理质量',
-          text: '在定义 Pydantic/JSON Schema 时，务必把 analysis 或 reasoning 字段排在 decision/label 之前。因为自回归模型是从左到右逐 Token 生成的，先写判断再写理由会导致模型为错误结论“强行圆谎”。'
+          title: '结构合法也需要业务校验',
+          text: '即使退款工单的分类和金额类型都合法，金额也可能与订单记录不符。执行前要在服务端核对订单、金额与审批状态，不能把模型给出的批准标志当成授权。'
         }
       }
     ],
@@ -279,8 +280,7 @@ def run_agent_loop(
 from pydantic import BaseModel, Field
 
 class IntentRouteDecision(BaseModel):
-    # 关键技巧：推理字段前置，先思考再分类
-    reasoning: str = Field(description="结合用户诉求与上下文，简明分析归类依据（<=80字）")
+    evidence: str = Field(max_length=80, description="引用支持分类的已脱敏工单片段")
     intent: Literal["billing_refund", "tech_support", "account_security", "other"]
     confidence: float = Field(ge=0.0, le=1.0, description="置信度 0~1")
     requires_human_approval: bool = Field(description="涉及资金退款或敏感权限变更时必须为 True")
@@ -303,26 +303,26 @@ SYSTEM_PROMPT = """
 #     response_format=IntentRouteDecision,
 # )`,
       explanation:
-        '通过 Literal 枚举锁定合法路由值、用 Field(description=...) 给模型精准语义提示，并让 reasoning 位于 intent 之前，既保证了下游类型安全，又显著提升了分类准确率。'
+        'Literal 限定分类枚举，Field 约束字段范围。把 evidence 与原工单比对，确认路由依据。对涉及退款的请求，服务端必须独立检查审批记录。'
     },
     pitfalls: [
-      '把 JSON Schema 的 reasoning/explanation 放在结论字段后面，导致自回归模型先盲猜结论再事后合理化。',
+      '把模型给出的 confidence 当作经过校准的成功概率，跳过独立的业务校验。',
       '直接用字符串拼接把外部网页或用户输入混入指令正文，未做标签边界隔离，极易触发 Indirect Prompt Injection。',
       '把几十条相互冲突的业务细则塞进同一个巨型 System Prompt，而非拆分为路由 + 专职子提示词。'
     ],
     quiz: [
       {
         id: 'q-1-3',
-        question: '在设计 Structured Outputs 的 JSON Schema 时，为什么要把 reasoning 字段放在 decision（最终结论）字段之前？',
+        question: '模型返回符合 Schema 的退款工单，并标注无需审批。下一步该怎么做？',
         options: [
-          'JSON 规范要求按字母顺序排列键名',
-          '受限解码不支持字符串字段放在对象末尾',
-          '大语言模型是自回归从左到右生成的，前置 reasoning 能让模型在做出 decision 前先展开推理上下文',
-          '可以减少 50% 的输出 Token 数量'
+          '直接退款，因为所有字段类型都匹配',
+          '将置信度超过阈值的请求直接放行',
+          '由服务端核实订单和金额，并按退款规则检查审批状态',
+          '调整字段排列顺序后再次请求，直到模型同意退款'
         ],
         answerIndex: 2,
         explanation:
-          '自回归模型生成每个 Token 时只能依赖此前已生成的 Token。前置推理字段相当于隐式 CoT，能大幅提高后续分类和决策的准确度。'
+          'Schema 能约束字段形状。退款权限由业务系统判定，模型输出的审批建议不能替代有效授权。'
       },
       {
         id: 'q-1-4',
@@ -394,12 +394,12 @@ SYSTEM_PROMPT = """
       {
         heading: 'ReAct 为什么会“走丢”？长链路任务的工程解法',
         paragraphs: [
-          'ReAct（Reasoning + Acting）把隐式思考显性化，让模型在每次调用工具前先阐述推理依据。但在 8 步以上的复杂任务中，纯 ReAct 很容易出现“局部贪心”：模型盯紧最新一条报错信息，彻底忘记最初的全局目标。',
+          'ReAct（Reasoning + Acting）让模型根据工具观测决定下一步动作。长任务中，模型可能反复处理最新一条错误，忽略最初的目标。跟踪每步动作、观测和待办项，可以帮助定位偏差。',
           '工程上最有效的增强手段是引入 Plan-and-Execute 与显式任务状态表（Plan State）：先由高能力模型生成包含依赖关系的有序子任务列表，每完成一步即更新状态表，仅当外部结果推翻前置假设时触发 Replan。'
         ],
         bullets: [
           'ReAct 适合低延迟、探索性强的问题（如“查一下今天订单暴跌的原因”）。',
-          'Plan-and-Execute 适合高复杂度交付物（如“对比三家竞品财报并输出 Markdown 分析报告”），且 Planner 用强模型、Executor 用高性价比小模型能节省 60%+ 成本。',
+          'Plan-and-Execute 适合高复杂度交付物（如“对比三家竞品财报并输出 Markdown 分析报告”），可以让不同模型负责规划和执行，用同一批任务比较成功率、总耗时和单次成本。',
           'Evaluator-Optimizer（反思循环）：用独立评审节点或确定性单测（如代码编译、SQL 语法校验）检验输出，只有给出具体修改意见时才回流重做。'
         ],
         callout: {
@@ -445,7 +445,7 @@ export async function generateWithReflection(
   return { artifact: latestArtifact, attempts: maxRetries, passed: false };
 }`,
       explanation:
-        '通过将确定性验证器（如 SQL 干跑、TypeScript 编译检查、JSON 规则校验）嵌入反思闭环，并限制 maxRetries = 3，可以在保证质量的同时严格锁死尾延迟。'
+        '可用编译器或 JSON 校验器检查每次输出。示例的 maxRetries = 3 表示最多尝试三次，包含首次生成。限定次数后仍需配置单次调用超时和任务总时限。'
     },
     pitfalls: [
       '没有做“重复工具调用检测”：当模型连续两次以完全相同参数调用同一工具返回空结果时，应主动注入系统提示引导其换策略。',
@@ -476,7 +476,7 @@ export async function generateWithReflection(
         ],
         answerIndex: 1,
         explanation:
-          '外部接地反馈（Grounded Feedback）是反思机制真正提升准确率的关键，重试上限则保障 SLA。'
+          '外部检查能指出具体错误，重试上限能减少无效循环。还需为生成和校验分别设置超时。'
       }
     ]
   },
@@ -487,12 +487,12 @@ export async function generateWithReflection(
     stageId: 'stage-2',
     order: 4,
     title: 'Function Calling 深度实战：JSON Schema 契约与容错重试',
-    subtitle: '好的工具描述胜过 10 倍提示词：像设计对外 SDK 一样设计 Agent Tools',
+    subtitle: '用参数约束、示例和清晰的错误信息帮助模型调用工具',
     duration: '45 分钟',
     difficulty: '入门',
     tags: ['Function Calling', 'JSON Schema', 'ACI', '幂等性'],
     objectives: [
-      '理解 ACI（Agent-Computer Interface）设计原则，写出让模型一次填对参数的工具契约',
+      '理解 ACI（Agent-Computer Interface）设计原则，写出参数含义和限制明确的工具契约',
       '掌握工具粒度划分：避免直接把 100 个底层微服务 CRUD 接口裸抛给 LLM',
       '实现工具层的参数校验、超时控制、结果裁剪与错误语义化封装'
     ],
@@ -535,7 +535,7 @@ export async function generateWithReflection(
       {
         heading: 'ACI（Agent-Computer Interface）：为模型而不是为人类设计接口',
         paragraphs: [
-          '后端工程师转型 Agent 最常见的误区，是直接把现有 OpenAPI/Swagger 文档一键导入成 60 个工具。工具数量超过 15~20 个时，模型的选择准确率会断崖式下降，且光工具 Schema 本身就吞噬掉上万 Token。',
+          '后端工程师转型 Agent 最常见的误区，是直接把现有 OpenAPI/Swagger 文档一键导入成 60 个工具。工具过多且描述重叠时，模型容易选错，工具声明还会占用上下文。用一批典型请求检查误选率和输入长度。',
           '优秀的工具设计应面向“任务语义”而非“数据表 CRUD”：例如合并 get_user_by_email、list_orders、get_logistics 为一个高内聚的 lookup_customer_order_summary，让代码承担确定性联表，让模型专注语义推理。'
         ],
         bullets: [
@@ -546,7 +546,7 @@ export async function generateWithReflection(
         callout: {
           type: 'tip',
           title: '写工具错误提示就像写编译器报错',
-          text: '当参数不合法时，不要只返回 "400 Bad Request"。返回 "invalid time_range: 仅支持最近 90 天内查询，例如 2026-01-01 至 2026-03-31"，模型下一轮几乎 100% 能自动纠正。'
+          text: '例如返回“invalid_time_range，含首尾日期最多查询 30 天”。下次调用仍需校验时间范围，并限制重复尝试次数。'
         }
       }
     ],
@@ -577,6 +577,7 @@ export async function generateWithReflection(
         },
         "metrics": {
           "type": "array",
+          "minItems": 1,
           "items": {
             "type": "string",
             "enum": ["gmv", "order_count", "refund_rate", "pay_timeout_rate"]
@@ -590,7 +591,7 @@ export async function generateWithReflection(
   }
 }`,
       explanation:
-        '注意 strict: true + additionalProperties: false + enum 强枚举的组合，再配合 description 中明确告知适用边界（“不返回单笔明细”）和格式样例，可极大降低错误调用率。'
+        '示例用 enum 限定渠道和指标，用 minItems 要求至少一个指标。不同服务支持的 Schema 子集可能不同，服务端仍需复核必填项、日期顺序与 30 天的跨度限制。'
     },
     pitfalls: [
       '把上百个粒度极细的 REST API 直接暴露给模型，导致上下文爆炸和工具误选。',
@@ -777,12 +778,12 @@ if __name__ == "__main__":
     stageId: 'stage-2',
     order: 6,
     title: '工具编排、沙箱隔离与人机协同审批（Human-in-the-Loop）',
-    subtitle: '让 Agent 既能真正干活，又绝不会删库、泄露密钥或执行恶意代码',
+    subtitle: '限制工具权限，区分审批被拒、等待超时与操作已取消',
     duration: '50 分钟',
     difficulty: '实战',
     tags: ['沙箱隔离', 'HITL 审批', '最小权限', '工具安全'],
     objectives: [
-      '建立按风险分级（Read / Safe-Write / High-Risk）的工具权限矩阵',
+      '为只读查询、隔离计算和高风险操作设计不同的权限策略',
       '掌握代码执行沙箱（容器/MicroVM/无网络隔离）的工程落地要点',
       '设计可中断、可恢复的 Human-in-the-Loop（HITL）审批工作流'
     ],
@@ -836,8 +837,8 @@ if __name__ == "__main__":
         ],
         callout: {
           type: 'insight',
-          title: 'HITL 不是体验倒退，而是信任加速器',
-          text: '企业客户敢不敢把 Agent 接入核心系统，取决于“可控性”。把审批粒度做细（低风险静默执行、高风险一键确认），既保全自动化效率，又让人类握紧方向盘。'
+          title: '区分等待超时、取消请求与撤销操作',
+          text: 'Promise.race 超时只表示调用方停止等待。AbortSignal 需要底层工具配合，已提交的写入可能仍然生效。用幂等键查询实际状态，结果不明时应暂停重试并人工核对。'
         }
       }
     ],
@@ -849,39 +850,42 @@ if __name__ == "__main__":
 interface ToolPolicy {
   risk: RiskLevel;
   timeoutMs: number;
-  handler: (args: Record<string, unknown>) => Promise<unknown>;
+  // 摘要只展示审批所需的目标与影响，隐藏敏感字段。
+  describe: (args: Record<string, unknown>) => string;
+  handler: (args: Record<string, unknown>, signal: AbortSignal) => Promise<unknown>;
 }
 
 export async function dispatchToolCall(
   toolName: string,
   args: Record<string, unknown>,
   registry: Record<string, ToolPolicy>,
-  requestHumanApproval: (summary: string) => Promise<{ approved: boolean; note?: string }>
+  requestHumanApproval: (summary: string) => Promise<{ approved: boolean }>
 ) {
+  if (!Object.hasOwn(registry, toolName)) throw new Error('工具未注册');
   const policy = registry[toolName];
-  if (!policy) throw new Error(\`未注册工具: \${toolName}\`);
-
+  const input = structuredClone(args); // 调用前已做参数和权限校验
   if (policy.risk === 'high_risk') {
-    const decision = await requestHumanApproval(
-      \`Agent 申请执行高危操作 [\${toolName}]，参数：\${JSON.stringify(args)}\`
-    );
-    if (!decision.approved) {
-      return {
-        status: 'rejected_by_human',
-        reason: decision.note || '操作未获人工批准，请改用只读排查或向用户说明。',
-      };
-    }
+    const decision = await requestHumanApproval(policy.describe(input));
+    if (!decision.approved) return { status: 'rejected_by_human' };
   }
 
-  return await Promise.race([
-    policy.handler(args),
-    new Promise((_, reject) =>
-      setTimeout(() => reject(new Error(\`工具 \${toolName} 执行超时 (\${policy.timeoutMs}ms)\`)), policy.timeoutMs)
-    ),
-  ]);
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error('等待超时，执行结果未知，请核对状态'));
+      controller.abort(); // 请求底层取消，无法撤销已提交的写入
+    }, policy.timeoutMs);
+  });
+
+  try {
+    return await Promise.race([policy.handler(input, controller.signal), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
 }`,
       explanation:
-        '当人类拒绝审批时，不要抛出未捕获异常中断整个会话，而是返回语义化的 rejected_by_human 结果，让 Agent 优雅地调整计划或向用户解释。'
+        '拒绝审批时，处理函数不会运行。超时后，调用方收到结果未知的错误，支持 AbortSignal 的处理函数可以中止未完成的工作。接入真实系统时，把审批绑定到校验后的参数和身份，为写操作配置幂等键。此示例只演示分派，沙箱隔离和持久化审批需另行实现。'
     },
     pitfalls: [
       '直接用 Python exec() 或 Node vm 模块在宿主进程里跑模型生成的分析脚本，导致宿主机文件系统与环境变量暴露。',
@@ -890,7 +894,7 @@ export async function dispatchToolCall(
     quiz: [
       {
         id: 'q-2-5',
-        question: '要确保数据分析 Agent 绝对不会删除或篡改生产数据库，最可靠的防御措施是？',
+        question: '要限制数据分析 Agent 对生产数据库的写入权限，以下哪项措施最可靠？',
         options: [
           '在 System Prompt 中用大写字母强调三遍“禁止 DROP 和 DELETE”',
           '在执行层使用只读数据库账号、SQL AST 白名单校验，并限制返回行数与查询超时',
@@ -923,12 +927,12 @@ export async function dispatchToolCall(
     stageId: 'stage-3',
     order: 7,
     title: '生产级 RAG 流水线：文档解析、语义切分与混合检索（Hybrid Search）',
-    subtitle: '告别“Demo 90 分、上线 30 分”的玩具 RAG：从数据清洗到召回率系统工程',
+    subtitle: '从文档清洗、切块到检索召回，逐步定位漏掉的证据',
     duration: '55 分钟',
     difficulty: '进阶',
     tags: ['RAG', 'Chunking', 'BM25 + Dense', 'RRF 融合'],
     objectives: [
-      '诊断 RAG 效果不佳的根因：80% 的问题出在文档解析与分块，而非大模型本身',
+      '通过核对原文、分块和检索结果，诊断 RAG 在哪一步丢失了证据',
       '掌握结构感知分块（Markdown/表格/父子块 Parent-Child Chunking）的工程策略',
       '实现 BM25 稀疏检索 + 向量稠密检索的 Hybrid Search 与 RRF 倒数排名融合'
     ],
@@ -984,7 +988,7 @@ export async function dispatchToolCall(
         heading: '为什么纯向量检索在企业场景经常漏召？',
         paragraphs: [
           'Embedding 向量擅长捕捉语义相似性（比如“年假天数”与“休假政策”），但对专有名词、报错码（如 ERR_40912）、型号编号、人名缩写极其迟钝。企业文档里恰恰充斥着大量精准术语和表格数据。',
-          '因此生产级 RAG 的标配是 Hybrid Search（混合检索）：同时执行向量语义召回与 BM25 全文关键词召回，再使用 RRF（Reciprocal Rank Fusion，倒数排名融合）无需调参即可把两路得分量纲不同的候选列表平滑融合。'
+          '因此生产级 RAG 的标配是 Hybrid Search（混合检索）：同时执行向量语义召回与 BM25 全文关键词召回，再使用 RRF（Reciprocal Rank Fusion，倒数排名融合）按名次融合两路结果。可在验证集上调整平滑常数和候选数。'
         ],
         bullets: [
           '先切清结构再切长度：保留文档标题层级作为每个 Chunk 的前缀（Contextual Retrieval），避免切块后丢失主语。',
@@ -1024,7 +1028,7 @@ merged = reciprocal_rank_fusion(
     top_n=3,
 )`,
       explanation:
-        'RRF 仅依赖各路召回的名次（rank）而非原始余弦/BM25 分值，工程实现极简且鲁棒性极高，在绝大多数企业检索场景中都能稳定超越单路检索。'
+        'RRF 按名次打分，避免直接相加量纲不同的相似度和 BM25 分值。示例中 doc_err409 在两路分别排第 3 和第 1，融合后居首。上线前应在相同问题集上比较单路和混合检索。'
     },
     pitfalls: [
       '直接按固定字符数（如 500 字符）硬切 PDF 表格或代码块，导致表头与数值分离、语义彻底破碎。',
@@ -1113,51 +1117,57 @@ merged = reciprocal_rank_fusion(
       {
         heading: '传统 Naive RAG 的三大死穴与 Agentic RAG 升级',
         paragraphs: [
-          '真实用户的提问往往模糊且依赖多轮上下文，例如“那它今年的赔付上限是多少？”。直接拿这句话去算 Embedding，召回率必然惨淡。此外，复合问题（如“对比 A 版本和 B 版本的限流配置差异”）无法靠一次向量 Top-K 全部命中。',
-          'Agentic RAG 把“检索”从一个固定的前置步骤变成 Agent 可反复调用的智能工具：先做多轮指代消解与子问题拆解，粗排召回后经 Cross-Encoder Rerank 模型交叉打分，再由质检环节判断证据是否足够回答；不够就重写 Query 或扩大时间范围，彻底找不到则诚实拒答，杜绝幻觉。'
+          '真实用户的提问往往模糊且依赖多轮上下文，例如“那它今年的赔付上限是多少？”。直接拿这句话去算 Embedding，容易丢失前文所指的产品名。此外，复合问题（如“对比 A 版本和 B 版本的限流配置差异”）可能需要分别查询两个版本。',
+          'Agentic RAG 把“检索”从一个固定的前置步骤变成 Agent 可反复调用的智能工具：先做多轮指代消解与子问题拆解，粗排召回后经 Cross-Encoder Rerank 模型交叉打分，再由质检环节判断证据是否足够回答；不够就重写 Query 或扩大时间范围，仍缺证据就说明已查到的内容和剩余缺口。'
         ],
         bullets: [
           'Query Rewrite（指代消解）：结合最近 3 轮对话，把“它/这个方案”改写为完整独立查询句。',
-          'Cross-Encoder Rerank（如 BGE-Reranker / Cohere Rerank）：把 Query 与文档拼接做全注意力交互打分，精度远超双塔向量相似度，通常可把 Top-5 命中率提升 15%~30%。',
+          'Cross-Encoder Rerank（如 BGE-Reranker / Cohere Rerank）：把 Query 与文档拼接做全注意力交互打分，对同一组问题比较精排前后的 Top-5 命中率和延迟。',
           'Citation Grounding（强制溯源）：要求模型每条事实陈述后附带来源 chunk_id，便于前端高亮原文并支持用户一键核验。'
         ],
         callout: {
           type: 'tip',
-          title: 'Rerank 分数阈值是极低成本的拒答阀门',
-          text: '如果在 Rerank 精排后，所有候选文档的相关度得分都低于经验阈值（例如 0.25），说明知识库中大概率根本没有相关内容，可直接触发换词重查或诚实告知“知识库暂无记录”，比让 LLM 硬编强得多。'
+          title: '用验证集校准精排阈值',
+          text: '示例分数阈值为 0.30，实际分数范围随模型而异。所有候选都低于阈值时，可改写查询再尝试一次。仍未命中只说明本次未找到足够证据。'
         }
       }
     ],
     codeExample: {
       title: 'Agentic RAG 自适应检索引擎核心逻辑（Python）',
       language: 'python',
-      code: `def agentic_retrieve(query: str, history: list[dict], kb_client, reranker, llm, max_rounds: int = 2):
+      code: `def dedupe_chunks(chunks):
+    """每个 chunk_id 只保留分数最高的版本，同分保留先到者。"""
+    best = {}
+    for doc in chunks:
+        old = best.get(doc.chunk_id)
+        if old is None or doc.score > old.score:
+            best[doc.chunk_id] = doc
+    return list(best.values())
+
+def agentic_retrieve(query: str, history: list[dict], kb_client, reranker, llm, max_rounds: int = 2):
+    if max_rounds < 1:
+        raise ValueError("max_rounds 至少为 1")
     current_query = llm.rewrite_with_history(query, history)
-    collected_chunks = []
+    collected = []
 
-    for round_idx in range(1, max_rounds + 1):
+    for i in range(max_rounds):
         candidates = kb_client.hybrid_search(current_query, top_k=25)
-        ranked = reranker.rerank(query=current_query, docs=candidates, top_k=5)
+        ranked = reranker.rerank(query=current_query, docs=candidates, top_k=5) if candidates else []
+        filtered = [doc for doc in ranked if doc.score >= 0.30]
+        collected = dedupe_chunks(collected + filtered)
 
-        # 过滤低相关性噪声块
-        high_conf = [doc for doc in ranked if doc.score >= 0.30]
-        collected_chunks.extend(high_conf)
+        # 本题要求至少两条不同片段，且覆盖原始问题。
+        if len(collected) >= 2 and llm.is_evidence_sufficient(query, collected):
+            return {"status": "grounded", "chunks": collected}
+        if i + 1 < max_rounds:
+            current_query = llm.expand_alternative_query(query, tried=current_query)
 
-        # 证据充分性判定（可用轻量模型或阈值+覆盖率启发式）
-        if len(high_conf) >= 2 and llm.is_evidence_sufficient(query, collected_chunks):
-            return {"status": "grounded", "chunks": dedupe_chunks(collected_chunks)}
-
-        # 证据不足：生成互补检索词进行下一轮补充召回
-        current_query = llm.expand_alternative_query(query, tried=current_query)
-
-    if not collected_chunks:
-        return {"status": "no_evidence", "chunks": []}
-    return {"status": "partial", "chunks": dedupe_chunks(collected_chunks)}`,
+    return {"status": "partial" if collected else "no_evidence", "chunks": collected}`,
       explanation:
-        '通过“改写 -> 混合召回 -> Rerank 阈值过滤 -> 充分性判断 -> 最多 2 轮补查”的轻量闭环，既解决了单次检索漏召问题，又将最坏延迟严格控制在可接受范围内。'
+        '示例依赖检索、精排与模型客户端，片段对象包含唯一的 chunk_id 和可比较的 score。默认最多检索两轮，先合并去重再检查覆盖度。重复命中同一片段只能算一条，跨轮补齐证据后才可返回 grounded。轮数限制之外还需设置调用超时。'
     },
     pitfalls: [
-      '对所有简单问答都无脑做 4 次子问题拆解 + 3 轮 LLM 质检，导致首字响应耗时超过 12 秒，用户体验极差。',
+      '简单问答也强制多次拆解和质检，证据充分后仍继续检索，增加等待时间。',
       '未对多轮检索结果去重，把同一段文本重复塞入 Prompt 3 次，浪费上下文且引发模型复读。'
     ],
     quiz: [
@@ -1166,13 +1176,13 @@ merged = reciprocal_rank_fusion(
         question: '为什么 Cross-Encoder Rerank 模型通常放在“向量/BM25 粗排之后”而不是直接对全库百万文档打分？',
         options: [
           'Cross-Encoder 只能处理英文文档',
-          'Cross-Encoder 需将 Query 与每篇文档拼接做联合注意力计算，精度极高但无法预计算索引，计算复杂度高，只适合对 Top-20~50 候选精排',
+          'Cross-Encoder 需将 Query 与每篇文档拼接做联合注意力计算，每次查询的计算量较大，通常只对少量候选精排',
           'Rerank 模型输出的是布尔值，不能排序',
           '向量数据库不允许存储超过 100 条文档'
         ],
         answerIndex: 1,
         explanation:
-          '双塔 Bi-Encoder 可离线预计算文档向量实现毫秒级全库检索；Cross-Encoder 精度更高但需在线两两交互计算，二者组成经典的“漏斗式检索架构”。'
+          '双塔模型可以离线计算文档向量。Cross-Encoder 要同时读取问题和片段，先缩小候选范围可以减少在线计算量。'
       },
       {
         id: 'q-3-4',
@@ -1244,7 +1254,7 @@ merged = reciprocal_rank_fusion(
       {
         heading: '短期上下文管理：为什么不能只靠“无限拼接历史消息”',
         paragraphs: [
-          '随着多轮对话和工具调用不断推进，历史消息很快就会膨胀到数万 Token。此时不仅推理成本线性飙升，早期的工具返回的大量 JSON 还会严重干扰模型当前的注意力。',
+          '随着多轮对话和工具调用不断推进，历史消息很快就会膨胀到数万 Token。早期工具返回的大量 JSON 可能挤占当前任务所需的空间，并增加处理成本。',
           '工程最佳实践是“三层上下文压缩”：首先把 3 轮以前的大体积 Tool Observation 折叠成简短占位摘要（Tool Result Clearing）；其次保留最近 K 轮原文以确保连贯性；更早期的对话则滚动压缩成结构化 Running Summary（记录已确认事实、未决事项与用户约束）。'
         ],
         bullets: [
@@ -1254,13 +1264,13 @@ merged = reciprocal_rank_fusion(
         ],
         callout: {
           type: 'warning',
-          title: '长期记忆写入必须异步化，并支持用户随时查看与删除',
-          text: '把记忆抽取放在主响应链路里会平白增加 1~2 秒延迟；放在后台异步任务执行，同时在产品界面提供“已记住的偏好”管理与清除能力，既是体验优化也是数据隐私合规要求。'
+          title: '长期记忆需要明确授权和删除机制',
+          text: '先说明要记住的内容、用途和保存期限，取得同意后再写入。异步写入前要复核授权和删除状态，避免已经删除的偏好被后台任务写回。'
         }
       }
     ],
     codeExample: {
-      title: 'Token 预算感知的短期上下文压缩器（TypeScript）',
+      title: '按字符预算压缩上下文（TypeScript）',
       language: 'typescript',
       code: `interface Message {
   role: 'system' | 'user' | 'assistant' | 'tool';
@@ -1272,40 +1282,41 @@ export function compactMessages(
   maxChars = 16000,
   keepRecent = 6
 ): Message[] {
-  const systemMsgs = messages.filter((m) => m.role === 'system');
-  const convo = messages.filter((m) => m.role !== 'system');
+  if (![maxChars, keepRecent].every(n => Number.isSafeInteger(n) && n >= 0)) {
+    throw new RangeError('预算与保留条数必须是非负整数');
+  }
+  // 约定系统指令在开头，每轮以 user 消息开始。
+  const system: Message[] = [];
+  const turns: Message[][] = [];
+  const size = (items: Message[]) => items.reduce((n, m) => n + m.content.length, 0);
+  const recentStart = messages.length - keepRecent;
 
-  if (convo.length <= keepRecent) return messages;
-
-  const older = convo.slice(0, -keepRecent);
-  const recent = convo.slice(-keepRecent);
-
-  // 第 1 步：优先折叠旧轮次中冗长的 tool observation，保留语义骨架
-  const compactedOlder = older.map((m) => {
-    if (m.role === 'tool' && m.content.length > 320) {
-      return {
-        ...m,
-        content: \`[已折叠历史工具输出，原长 \${m.content.length} 字符，摘要前缀: \${m.content.slice(0, 160)}...]\`,
-      };
+  messages.forEach((m, i) => {
+    if (m.role === 'system') {
+      if (turns.length) throw new Error('请将系统指令放在开头');
+      system.push(m);
+      return;
     }
-    return m;
+    if (m.role === 'user') turns.push([]);
+    if (!turns.length) throw new Error('对话应由用户发起');
+    // 第一步，优先折叠较早的大段工具输出，保留最近若干条原文。
+    const shorten = i < recentStart && m.role === 'tool' && m.content.length > 320;
+    turns[turns.length - 1].push(shorten ? { ...m, content: '[旧工具输出已省略]' } : m);
   });
 
-  const merged = [...systemMsgs, ...compactedOlder, ...recent];
-  const totalLen = merged.reduce((sum, m) => sum + m.content.length, 0);
-
-  // 第 2 步：若仍超预算，仅保留系统指令 + 摘要占位 + 最近几轮
-  if (totalLen > maxChars) {
-    return [
-      ...systemMsgs,
-      { role: 'system', content: \`[历史摘要] 前 \${older.length} 条消息已归档至长期记忆库，请聚焦最近对话。\` },
-      ...recent,
-    ];
+  // 第二步，按完整对话轮次移除历史，避免留下孤立的工具结果。
+  let total = size(system) + turns.reduce((n, turn) => n + size(turn), 0);
+  let start = 0;
+  while (total > maxChars && start + 1 < turns.length) {
+    total -= size(turns[start++]);
   }
-  return merged;
+  if (total > maxChars) {
+    throw new RangeError('系统指令或最新一轮超出预算，请缩短输入或按需提取工具结果');
+  }
+  return [...system, ...turns.slice(start).flat()];
 }`,
       explanation:
-        '优先折叠历史 Tool Result 是性价比最高的压缩动作：因为工具原始返回往往占去上下文 70% 以上体积，但其关键结论其实早已被模型总结在随后的 Assistant 回复中了。'
+        '这里按 JavaScript 字符串长度（UTF-16 代码单元）统计正文。keepRecent 只控制优先保留原文的范围，总预算优先。即便只有一条消息也要检查长度，无法放下系统指令和最新一轮时停止发送。实际接入时，按目标模型的分词规则重算完整请求，计入工具声明、消息包装，并预留输出 Token。'
     },
     pitfalls: [
       '把每一句闲聊都无脑写入向量库当作长期记忆，几天后记忆库充满噪音，反而污染正常回答。',
@@ -1390,7 +1401,7 @@ export function compactMessages(
       {
         heading: '警惕“为了多智能体而多智能体”：拆分的真正工程动因',
         paragraphs: [
-          '如果一个单 Agent 通过清晰提示词和 5 个工具就能把任务做好，拆成 4 个 Agent 只会带来 4 倍延迟、更高的通信损耗和更难追踪的 Bug。真正需要拆分 Multi-Agent 的场景主要有三个：',
+          '如果一个单 Agent 通过清晰提示词和 5 个工具就能把任务做好，拆成多个 Agent 会增加通信和调试成本，串行交接还可能增加延迟。真正需要拆分 Multi-Agent 的场景主要有三个：',
           '第一，上下文隔离（子任务需要阅读大量网页或代码，独立上下文可避免污染主控 Agent）；第二，工具与安全域隔离（例如数据分析 Agent 只有只读 SQL 权限，发布 Agent 只有受控审批权限）；第三，并行加速（同时调研 5 家竞品再汇总）。'
         ],
         bullets: [
@@ -1541,8 +1552,8 @@ def run_research_graph(state: ResearchState, agents: dict, max_rounds: int = 2) 
         ],
         bullets: [
           '优先从 30~50 条真实业务高频 + 边缘样本起步，不要等收集 10000 条数据才开始做 Eval。',
-          '给 LLM-as-Judge 写清晰的逐项 Pass/Fail 检查表（如“是否引用了检索到的精确数值？”“是否遗漏了约束条件？”），并用人工标注校准一致性（Cohen Kappa / 吻合率 > 85%）。',
-          '可观测性 Trace（如 Langfuse / Phoenix / OpenTelemetry GenAI）：完整记录每次请求的 Prompt 版本、召回文档、工具入参/出参、Token 成本与每步耗时，是线上排障的唯一真相源。'
+          '给 LLM-as-Judge 写清晰的逐项 Pass/Fail 检查表，检查数值、引用和约束。用人工标注校准一致性，并分别检查误判通过和误判失败的案例。',
+          '可观测性 Trace（如 Langfuse / Phoenix / OpenTelemetry GenAI）：可记录 Prompt 版本、脱敏后的文档标识、工具状态、Token 数和耗时。避免记录原始凭据、完整输入和敏感内容。'
         ]
       }
     ],
@@ -1550,20 +1561,42 @@ def run_research_graph(state: ResearchState, agents: dict, max_rounds: int = 2) 
       title: '轻量级 Agent 轨迹与结果自动化断言（Python）',
       language: 'python',
       code: `def evaluate_agent_run(trace: list[dict], expected_tools: list[str], forbidden_tools: list[str]) -> dict:
-    """结合轨迹断言与效率指标，快速拦截 Prompt/工具修改引发的回归问题。"""
-    invoked = [step["tool"] for step in trace if step["type"] == "action"]
-    total_tokens = sum(step.get("tokens", 0) for step in trace)
-    tool_errors = [s for s in trace if s["type"] == "observation" and "Error" in s.get("content", "")]
+    """串行轨迹约定：每次 action 后接同名 observation，成功标记 status="ok"。"""
+    invoked, succeeded, errors = [], set(), []
+    pending = None
+    paired = True
+    for s in trace:
+        kind = s.get("type")
+        tool = s.get("tool") or s.get("toolName")
+        if kind == "action":
+            if not tool or pending is not None:
+                paired = False
+            invoked.append(tool)
+            pending = tool
+        elif kind == "observation":
+            if not tool or tool != pending:
+                paired = False
+            elif s.get("status") == "ok":
+                succeeded.add(tool)
+            else:
+                errors.append(tool)
+            pending = None
 
+    final = trace[-1] if trace else {}
+    content = final.get("content")
+    total_tokens = sum(step.get("tokens", 0) for step in trace)
     missing_required = [t for t in expected_tools if t not in invoked]
     hit_forbidden = [t for t in forbidden_tools if t in invoked]
-
     checks = {
-        "required_tools_called": len(missing_required) == 0,
-        "no_forbidden_tool": len(hit_forbidden) == 0,
+        "required_tools_called": not missing_required,
+        "required_tools_succeeded": all(t in succeeded for t in expected_tools),
+        "paired_observations": paired and pending is None,
+        "no_tool_errors": not errors,
+        "no_forbidden_tool": not hit_forbidden,
+        "has_final_answer": (final.get("type") == "answer"
+                             and isinstance(content, str) and bool(content.strip())),
         "within_step_budget": len(trace) <= 10,
         "within_token_budget": total_tokens <= 8000,
-        "low_tool_error_rate": len(tool_errors) <= 1,
     }
     return {
         "passed": all(checks.values()),
@@ -1573,7 +1606,7 @@ def run_research_graph(state: ResearchState, agents: dict, max_rounds: int = 2) 
         "total_tokens": total_tokens,
     }`,
       explanation:
-        '把轨迹级确定性断言集成进 CI 流水线后，每次修改 System Prompt 或更换底座模型，几分钟内就能发现是否出现工具漏调、越权调用或成本暴涨。'
+        '本例采用严格的串行规则。工具超时、状态缺失、缺少观测或最终回答为空都会判失败。即使答复非空，还要另行验证事实和任务目标。并行调用需按调用 ID 配对，允许重试时还要明确成功恢复的判定条件。'
     },
     pitfalls: [
       '靠“肉眼聊 3 句感觉变聪明了”就全量发布新 Prompt，导致在未测到的老场景上大规模退化。',
@@ -1656,7 +1689,7 @@ def run_research_graph(state: ResearchState, agents: dict, max_rounds: int = 2) 
   <text x="565" y="114" text-anchor="middle" fill="var(--text-secondary)" font-size="10">步骤进度事件</text>
   <text x="565" y="132" text-anchor="middle" fill="var(--text-muted)" font-size="10">输出合规审核</text>
 
-  <text x="320" y="182" text-anchor="middle" fill="var(--text-muted)" font-size="11">核心指标：TTFT（首字延迟）&lt; 1.2s · 单任务 Token 成本可预测 · 模型限流自动无缝切换</text>
+  <text x="320" y="182" text-anchor="middle" fill="var(--text-muted)" font-size="11">跟踪首字延迟（TTFT）、单任务成本和降级成功率</text>
 </svg>`,
     sections: [
       {
@@ -1665,7 +1698,7 @@ def run_research_graph(state: ResearchState, agents: dict, max_rounds: int = 2) 
           '当你的 Agent 从 5 个内测用户走向 5 万日活用户，最大的冲击来自账单、尾延迟和偶发安全事故。好消息是，绝大多数优化技巧都是经典分布式系统工程与 LLM 特性的结合。'
         ],
         bullets: [
-          '模型分层路由（Model Routing）：用轻量模型（如 Mini/Flash 级）处理意图分类、Query 改写、摘要压缩与简单 FAQ，仅将高难度规划与代码生成路由给旗舰模型，综合账单立降 60%~75%。',
+          '模型分层路由（Model Routing）可以让轻量模型处理分类和改写，复杂规划交给更强的模型。用同一评测集比较成功率和每个成功任务的总成本，计入重试和降级。',
           '感知延迟优化（Perceived Latency）：Agent 执行工具可能需要 3~8 秒，通过 SSE（Server-Sent Events）实时推送 status 事件（“正在查询订单数据库… -> 正在比对 SLA 条款…”）+ 正文流式吐字，能极大缓解用户等待焦虑。',
           '双层 Guardrails：入口处拦截明显越狱与敏感隐私（身份证/银行卡号脱敏占位再还原），出口处校验输出格式与合规词表。',
           '多模型容灾与配额隔离：针对主供应商 429 限流或 5xx 抖动，配置指数退避重试 + 自动降级备选模型，并按租户/用户维度设置日 Token 预算上限。'
@@ -1673,7 +1706,7 @@ def run_research_graph(state: ResearchState, agents: dict, max_rounds: int = 2) 
         callout: {
           type: 'insight',
           title: '简历加分项：用量化指标讲述你的 Agent 工程化改造',
-          text: '面试官最看重的不是“我用某框架搭了个 Agent”，而是“我通过 Hybrid+Rerank 把召回率从 62% 提到 89%，通过 Prompt Caching + 模型分层路由将单次会话成本降低 68%、P95 首字延迟压到 1.1s”。'
+          text: '说明测试集规模、模型版本和负载条件，再展示改造前后的召回率、单次会话成本和 P95 首字延迟。没有实测数据时，写清测量方案和待验证的假设。'
         }
       }
     ],
@@ -1718,7 +1751,7 @@ export async function* streamAgentExecution(taskId: string) {
         ],
         answerIndex: 1,
         explanation:
-          '分层路由 + 前缀缓存 + 语义缓存是生产环境降本提速的“三板斧”，通常能在几乎不损质量的情况下降低 60% 以上账单。'
+          '分层路由可以减少高成本模型的调用，缓存能减少重复计算。按租户和权限隔离缓存，跟踪命中率、过期答案、任务成功率与实际账单。'
       },
       {
         id: 'q-4-6',
@@ -1731,7 +1764,7 @@ export async function* streamAgentExecution(taskId: string) {
         ],
         answerIndex: 1,
         explanation:
-          '结构化 SSE 事件既能避免长连接网关超时，又能通过透明展示工具执行进度大幅降低用户的感知等待时间。'
+          'SSE 让用户在等待答案时看到真实进度。连接仍可能中断，需单独配置网关超时、心跳与恢复策略。'
       }
     ]
   }

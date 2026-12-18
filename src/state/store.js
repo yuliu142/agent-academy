@@ -1,33 +1,8 @@
 // AgentForge · AI Agent 工程师转型实战营 — LocalStorage 持久化响应式状态管理
 
-import { COURSES } from '../data/courses.js';
+import { COURSES } from '../data/courses.js?v=trial2';
 
-const STORAGE_KEY = 'agentforge_v1_state';
-
-const DEFAULT_API_CONFIG = {
-  provider: 'gemini',
-  baseUrl: '',
-  model: 'gemini-2.5-flash',
-  apiKey: ''
-};
-
-function sanitizeApiConfig(raw) {
-  if (!raw || typeof raw !== 'object') {
-    return { ...DEFAULT_API_CONFIG };
-  }
-  const provider = raw.provider === 'openai' ? 'openai' : 'gemini';
-  return {
-    provider,
-    baseUrl: typeof raw.baseUrl === 'string' ? raw.baseUrl.trim() : '',
-    model:
-      typeof raw.model === 'string' && raw.model.trim()
-        ? raw.model.trim()
-        : provider === 'openai'
-          ? 'deepseek-chat'
-          : 'gemini-2.5-flash',
-    apiKey: typeof raw.apiKey === 'string' ? raw.apiKey.trim() : ''
-  };
-}
+const STORAGE_KEY = 'agentforge_read_v3';
 
 function sanitizeWrongQuestions(raw) {
   if (!Array.isArray(raw)) return [];
@@ -72,7 +47,7 @@ function countNonEmptyNotes(notes) {
   return count;
 }
 
-function createDefaultState(theme = 'dark', apiConfig = null) {
+function createDefaultState(theme = 'dark') {
   return {
     theme: theme === 'light' ? 'light' : 'dark',
     completedCourses: [],
@@ -84,7 +59,6 @@ function createDefaultState(theme = 'dark', apiConfig = null) {
     checkedProjectItems: [],
     wrongQuestions: [],
     resolvedWrongCount: 0,
-    apiConfig: sanitizeApiConfig(apiConfig),
     xp: 0
   };
 }
@@ -135,12 +109,7 @@ function calculateXp(state) {
 }
 
 function getLevelName(xp) {
-  if (xp >= 2000) return 'L5 · 首席 AI Agent 工程师';
-  if (xp >= 1400) return 'L4 · Multi-Agent 系统架构师';
-  if (xp >= 900) return 'L3 · RAG 与记忆架构专家';
-  if (xp >= 500) return 'L2 · Tool & MCP 实战工程师';
-  if (xp >= 200) return 'L1 · Prompt 与推理架构师';
-  return 'L0 · Agent 转型探索者';
+  return '课程阅读进度';
 }
 
 function sanitizeState(raw) {
@@ -197,7 +166,6 @@ function sanitizeState(raw) {
       ? Math.max(0, Math.floor(raw.resolvedWrongCount))
       : 0;
 
-  const apiConfig = sanitizeApiConfig(raw.apiConfig);
 
   const next = {
     theme,
@@ -210,7 +178,6 @@ function sanitizeState(raw) {
     checkedProjectItems,
     wrongQuestions,
     resolvedWrongCount,
-    apiConfig,
     xp: 0
   };
   next.xp = calculateXp(next);
@@ -265,7 +232,6 @@ function createStore() {
       checkedProjectItems: [...s.checkedProjectItems],
       wrongQuestions: s.wrongQuestions.map((w) => ({ ...w })),
       resolvedWrongCount: s.resolvedWrongCount,
-      apiConfig: { ...s.apiConfig },
       xp: s.xp
     };
   }
@@ -445,19 +411,6 @@ function createStore() {
       return true;
     },
 
-    saveApiConfig(cfg) {
-      state.apiConfig = sanitizeApiConfig({
-        ...state.apiConfig,
-        ...(cfg && typeof cfg === 'object' ? cfg : {})
-      });
-      commit();
-    },
-
-    clearApiConfig() {
-      state.apiConfig = { ...DEFAULT_API_CONFIG };
-      commit();
-    },
-
     exportBackupJson() {
       const safeData = {
         theme: state.theme,
@@ -537,10 +490,7 @@ function createStore() {
         return { ok: false, error: '未检测到有效的 AgentForge 学习进度字段，无法导入。' };
       }
 
-      // 安全策略：严格保留当前设备本地的 apiConfig，不受备份文件内容影响
-      const preservedApiConfig = { ...state.apiConfig };
       const sanitized = sanitizeState(payload);
-      sanitized.apiConfig = preservedApiConfig;
       state = sanitized;
       commit();
 
@@ -568,24 +518,18 @@ function createStore() {
       lines.push(`> 导出时间：${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`);
       lines.push('');
       lines.push('## 1. 学习进度总览');
-      lines.push(`- **当前等级与经验**：${stats.levelName}（${stats.xp} XP）`);
-      lines.push(`- **已完成课程**：${stats.completedCount} / ${stats.totalCourses} 门（${stats.percent}%）`);
-      lines.push(`- **随堂测验通过**：${stats.passedQuizzesCount} 门`);
-      lines.push(`- **零 Key 工程闯关通关**：${stats.completedDrillsCount} 关`);
-      lines.push(`- **已掌握面试高频题**：${stats.masteredInterviewsCount} 题`);
+      lines.push(`- **阅读与活跃度**：${stats.levelName}（${stats.xp} XP）`);
+      lines.push(`- **已读课程**：${stats.completedCount} / ${stats.totalCourses} 门（${stats.percent}%）`);
+      lines.push(`- **随堂测验通过**：${stats.passedQuizzesCount} / 12 门`);
+      lines.push(`- **零 Key 工程闯关通关**：${stats.completedDrillsCount} / 3 关`);
+      lines.push(`- **自评已掌握面试题**：${stats.masteredInterviewsCount} 题`);
       lines.push(`- **待复盘错题 / 课程笔记**：${stats.wrongQuestionsCount} 道错题 · ${stats.notesCount} 篇笔记`);
 
-      if (state.profile && state.profile.title) {
-        lines.push(`- **转型诊断路线**：${state.profile.title}${state.profile.badge ? `（${state.profile.badge}）` : ''}`);
-        if (Array.isArray(state.profile.focusAreas) && state.profile.focusAreas.length > 0) {
-          lines.push(`- **核心主攻方向**：${state.profile.focusAreas.join('、')}`);
-        }
-      }
 
       lines.push('');
       lines.push(`## 2. 待复盘错题清单（${state.wrongQuestions.length} 题）`);
       if (state.wrongQuestions.length === 0) {
-        lines.push('目前暂无未解决的错题，所有测验知识点掌握良好。');
+        lines.push('暂无已收集的错题。');
       } else {
         state.wrongQuestions.forEach((item, idx) => {
           const course = courseMap.get(item.courseId);
@@ -651,8 +595,7 @@ function createStore() {
 
     resetProgress() {
       const currentTheme = state.theme;
-      const currentApiConfig = { ...state.apiConfig };
-      state = createDefaultState(currentTheme, currentApiConfig);
+      state = createDefaultState(currentTheme);
       commit();
     },
 

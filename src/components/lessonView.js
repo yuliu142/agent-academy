@@ -1,5 +1,6 @@
-import { STAGES, COURSES, getCourseById, getCoursesByStage } from '../data/courses.js';
-import { store } from '../state/store.js';
+import { STAGES, COURSES, getCourseById, getCoursesByStage } from '../data/courses.js?v=trial2';
+import { quizOptionOrder } from '../data/concepts.js?v=trial2';
+import { store } from '../state/store.js?v=trial2';
 
 const STAGE_SHORT_LABELS = {
   'stage-1': 'LLM 与提示词',
@@ -421,9 +422,17 @@ export function renderLessonView(container, ctx, params = {}) {
   const currentStage = STAGES.find((s) => s.id === course.stageId) || null;
 
   const selectedQuizAnswers = {};
+  const optionOrder = new Map();
+  function shuffleQuestions() {
+    for (const q of course.quiz || []) {
+      optionOrder.set(q.id, quizOptionOrder(q, optionOrder.get(q.id)));
+    }
+  }
+  shuffleQuestions();
   let quizSubmitted = false;
   let lastQuizResult = null;
   let noteSaveTimer = null;
+  let flushNote = () => {};
 
   function renderSidebarHtml(state, stats) {
     const completedSet = new Set(state.completedCourses || []);
@@ -463,7 +472,7 @@ export function renderLessonView(container, ctx, params = {}) {
     return `
       <div class="row-between" style="gap: 8px;">
         <strong style="font-size: 0.92rem; color: var(--text-primary);">课程目录</strong>
-        <span style="font-size: 0.78rem; color: var(--text-muted);">${stats.completedCount}/${stats.totalCourses}</span>
+        <span style="font-size: 0.78rem; color: var(--text-muted);">已读 ${stats.completedCount}/${stats.totalCourses}</span>
       </div>
       <div class="progress-bar">
         <div class="progress-fill" style="width: ${stats.percent}%;"></div>
@@ -484,8 +493,12 @@ export function renderLessonView(container, ctx, params = {}) {
         const chosenIdx = selectedQuizAnswers[q.id];
         const isCorrect = quizSubmitted && chosenIdx === q.answerIndex;
 
-        const optionsHtml = (q.options || [])
-          .map((opt, optIdx) => {
+        const order = optionOrder.get(q.id);
+        const correctPosition = order.indexOf(q.answerIndex);
+        const correctLetter = letters[correctPosition] || correctPosition + 1;
+        const optionsHtml = order
+          .map((optIdx, position) => {
+            const opt = q.options[optIdx];
             const cls = ['quiz-option', 'af-quiz-opt-btn'];
             if (!quizSubmitted && chosenIdx === optIdx) {
               cls.push('selected');
@@ -503,9 +516,10 @@ export function renderLessonView(container, ctx, params = {}) {
                 class="${cls.join(' ')}"
                 data-quiz-q="${escapeHtml(q.id)}"
                 data-quiz-opt="${optIdx}"
+                aria-pressed="${chosenIdx === optIdx}"
                 ${quizSubmitted ? 'disabled' : ''}
               >
-                <span class="af-quiz-letter">${letters[optIdx] || optIdx + 1}</span>
+                <span class="af-quiz-letter">${letters[position] || position + 1}</span>
                 <span>${escapeHtml(opt)}</span>
               </button>
             `;
@@ -517,7 +531,7 @@ export function renderLessonView(container, ctx, params = {}) {
             <div class="af-quiz-explain">
               <div class="row" style="gap: 8px; margin-bottom: 6px;">
                 <span class="badge ${isCorrect ? 'badge-success' : 'badge-warning'}">
-                  ${isCorrect ? '回答正确 ✓' : `正确答案：${letters[q.answerIndex] || q.answerIndex + 1}`}
+                  ${isCorrect ? '回答正确 ✓' : `正确答案：${correctLetter}`}
                 </span>
               </div>
               <div>${escapeHtml(q.explanation || '')}</div>
@@ -551,16 +565,16 @@ export function renderLessonView(container, ctx, params = {}) {
                 <span style="margin-left: 10px; font-size: 0.88rem; color: var(--text-secondary);">
                   ${
                     lastQuizResult.score === lastQuizResult.total
-                      ? '满分通过！核心知识点已扎实掌握。'
+                      ? '全部答对。试着用自己的例子解释本课的设计选择。'
                       : lastQuizResult.passed
-                        ? '测验通过！建议复盘错题解析以加深理解。'
-                        : '暂未达到及格线，可结合解析复盘后重新挑战。'
+                        ? '测验通过。可以对照解析复盘错题。'
+                        : '未通过。读完解析后可以重新作答。'
                   }
                 </span>
               </div>
               ${
                 lastQuizResult.wrongCount > 0
-                  ? `<div style="font-size: 0.82rem; color: var(--text-secondary);">${lastQuizResult.wrongCount} 道答错题目已自动收录至学习总览的「错题复盘区」，便于集中强化。</div>`
+                  ? `<div style="font-size: 0.82rem; color: var(--text-secondary);">${lastQuizResult.wrongCount} 道答错题目已收录到「学习记录与资料库」的错题复盘区。</div>`
                   : ''
               }
             </div>
@@ -583,12 +597,12 @@ export function renderLessonView(container, ctx, params = {}) {
         <div>
           <h2 style="margin: 0 0 4px; font-size: 1.18rem; color: var(--text-primary);">随堂测验</h2>
           <p style="margin: 0; font-size: 0.86rem; color: var(--text-secondary);">
-            检验本课核心概念理解，提交后自动评分并记录成绩与 XP。
+            答对至少 60% 即通过。每次作答会打乱选项，提交后记录本次成绩。
           </p>
         </div>
         ${
           savedScore
-            ? `<span class="badge badge-success">历史记录：${escapeHtml(savedScore.score)} / ${escapeHtml(savedScore.total)}</span>`
+            ? `<span class="badge">最近成绩：${escapeHtml(savedScore.score)} / ${escapeHtml(savedScore.total)}</span>`
             : `<span class="badge">共 ${questions.length} 题</span>`
         }
       </div>
@@ -640,9 +654,9 @@ export function renderLessonView(container, ctx, params = {}) {
         <section class="card">
           <div class="row-between" style="margin-bottom: 12px; gap: 8px; flex-wrap: wrap;">
             <h2 style="margin: 0; font-size: 1.12rem; color: var(--text-primary);">核心架构图解</h2>
-            <span class="badge">系统数据流与组件关系</span>
+            <span class="badge">窄屏可左右滑动</span>
           </div>
-          <div class="diagram-box">${course.diagramSvg}</div>
+          <div class="diagram-box af-diagram-scroll" role="region" tabindex="0" aria-label="课程架构图，可左右滚动">${course.diagramSvg}</div>
         </section>
       `
       : '';
@@ -760,7 +774,7 @@ export function renderLessonView(container, ctx, params = {}) {
       : `
         <button type="button" class="af-nav-btn" data-nav-route="roadmap">
           <span style="font-size: 0.78rem; color: var(--text-muted);">← 返回</span>
-          <strong style="font-size: 0.92rem;">查看全部 4 阶段路线图</strong>
+          <strong style="font-size: 0.92rem;">查看全部课程</strong>
         </button>
       `;
 
@@ -773,7 +787,7 @@ export function renderLessonView(container, ctx, params = {}) {
       `
       : `
         <button type="button" class="af-nav-btn is-next" data-nav-route="sandbox">
-          <span style="font-size: 0.78rem; color: var(--text-muted);">已完成最后一课 →</span>
+          <span style="font-size: 0.78rem; color: var(--text-muted);">课后练习 →</span>
           <strong style="font-size: 0.92rem;">进入 Agent 交互实验室实操</strong>
         </button>
       `;
@@ -786,8 +800,11 @@ export function renderLessonView(container, ctx, params = {}) {
 
           <article class="af-lesson-main">
             <header class="card">
+              ${course.order === 1
+                ? '<a class="btn btn-primary af-practice-link" href="#dashboard/1">开始第 1 周练习 →</a>'
+                : ''}
               <nav class="af-breadcrumb" aria-label="课程路径">
-                <button type="button" class="af-crumb-btn" data-nav-route="roadmap">转型路线图</button>
+                <button type="button" class="af-crumb-btn" data-nav-route="roadmap">课程目录</button>
                 <span>/</span>
                 ${
                   currentStage
@@ -820,7 +837,7 @@ export function renderLessonView(container, ctx, params = {}) {
                   data-action="toggle-complete"
                   aria-pressed="${isCompleted ? 'true' : 'false'}"
                 >
-                  ${isCompleted ? '已完成 ✓' : '标记为已完成'}
+                  ${isCompleted ? '已读 ✓' : '标记为已读'}
                 </button>
               </div>
             </header>
@@ -846,17 +863,17 @@ export function renderLessonView(container, ctx, params = {}) {
               <div class="row-between" style="flex-wrap: wrap; gap: 8px;">
                 <div>
                   <h2 style="margin: 0 0 4px; font-size: 1.12rem; color: var(--text-primary);">我的学习笔记</h2>
-                  <p style="margin: 0; font-size: 0.84rem; color: var(--text-secondary);">记录你的架构思考、项目灵感或踩坑总结，输入时自动本地保存。</p>
+                  <p style="margin: 0; font-size: 0.84rem; color: var(--text-secondary);">笔记保存在当前浏览器中，请勿填写个人信息或密钥。</p>
                 </div>
                 <span id="af-note-status" style="font-size: 0.8rem; color: var(--text-muted);">
-                  ${savedNote ? '已同步到本地' : '尚未记录笔记'}
+                  ${savedNote ? '已保存到本地' : '尚未记录笔记'}
                 </span>
               </div>
               <textarea
                 id="af-lesson-note"
                 class="note-textarea"
                 rows="5"
-                placeholder="例如：本课的 Function Calling Schema 设计可直接用到公司客服工单 Agent..."
+                placeholder="例如，怎样让模拟订单工具在参数缺失时停止执行？"
               >${escapeHtml(savedNote)}</textarea>
               <div class="row-between" style="flex-wrap: wrap; gap: 8px;">
                 <span style="font-size: 0.78rem; color: var(--text-muted);">支持自动保存（停止输入 0.6 秒后自动写入）</span>
@@ -892,7 +909,7 @@ export function renderLessonView(container, ctx, params = {}) {
 
     const completeBtn = container.querySelector('#af-complete-btn');
     if (completeBtn) {
-      completeBtn.textContent = isCompleted ? '已完成 ✓' : '标记为已完成';
+      completeBtn.textContent = isCompleted ? '已读 ✓' : '标记为已读';
       completeBtn.className = `btn ${isCompleted ? 'btn-success' : 'btn-primary'}`;
       completeBtn.setAttribute('aria-pressed', isCompleted ? 'true' : 'false');
     }
@@ -924,7 +941,9 @@ export function renderLessonView(container, ctx, params = {}) {
         selectedQuizAnswers[qId] = optIdx;
 
         quizSection.querySelectorAll(`[data-quiz-q="${CSS.escape(qId)}"]`).forEach((btn) => {
-          btn.classList.toggle('selected', Number(btn.dataset.quizOpt) === optIdx);
+          const selected = Number(btn.dataset.quizOpt) === optIdx;
+          btn.classList.toggle('selected', selected);
+          btn.setAttribute('aria-pressed', String(selected));
         });
 
         const counter = quizSection.querySelector('#af-quiz-answered-count');
@@ -937,6 +956,7 @@ export function renderLessonView(container, ctx, params = {}) {
     const submitBtn = quizSection.querySelector('[data-action="submit-quiz"]');
     if (submitBtn) {
       submitBtn.addEventListener('click', () => {
+        if (quizSubmitted) return;
         const unanswered = questions.filter((q) => selectedQuizAnswers[q.id] === undefined);
         if (unanswered.length > 0) {
           ctx.toast(`还有 ${unanswered.length} 道测验题未选择答案`, 'warning');
@@ -964,11 +984,11 @@ export function renderLessonView(container, ctx, params = {}) {
         quizSubmitted = true;
         lastQuizResult = { score, total, passed, wrongCount };
 
-        const xpText = deltaXp > 0 ? `，获得 +${deltaXp} XP` : '';
+        const xpText = deltaXp > 0 ? `，活跃度 +${deltaXp} XP` : '';
         const wrongText =
           wrongCount > 0 ? `；${wrongCount} 道错题已自动保存至「错题复盘区」` : '';
         ctx.toast(
-          `随堂测验完成：得分 ${score}/${total}${xpText}${wrongText}`,
+          `随堂测验得分 ${score}/${total}${xpText}${wrongText}`,
           passed ? 'success' : 'info'
         );
 
@@ -981,18 +1001,20 @@ export function renderLessonView(container, ctx, params = {}) {
     const goMistakesBtn = quizSection.querySelector('[data-action="go-mistakes"]');
     if (goMistakesBtn) {
       goMistakesBtn.addEventListener('click', () => {
-        ctx.navigate('dashboard');
+        ctx.navigate('library');
       });
     }
 
     const retakeBtn = quizSection.querySelector('[data-action="retake-quiz"]');
     if (retakeBtn) {
       retakeBtn.addEventListener('click', () => {
+        shuffleQuestions();
         quizSubmitted = false;
         lastQuizResult = null;
         Object.keys(selectedQuizAnswers).forEach((k) => delete selectedQuizAnswers[k]);
         quizSection.innerHTML = renderQuizSectionHtml(store.getState());
         bindQuizEvents();
+        quizSection.scrollIntoView({ block: 'start' });
       });
     }
   }
@@ -1024,11 +1046,11 @@ export function renderLessonView(container, ctx, params = {}) {
         const deltaXp = store.getStats().xp - prevXp;
         if (nowDone) {
           ctx.toast(
-            deltaXp > 0 ? `恭喜完成本课！+${deltaXp} XP` : '恭喜完成本课！',
+            deltaXp > 0 ? `本课已标记为已读，活跃度 +${deltaXp} XP` : '本课已标记为已读',
             'success'
           );
         } else {
-          ctx.toast('已取消本课完成状态', 'info');
+          ctx.toast('已取消本课的已读标记', 'info');
         }
         refreshSidebarAndCompleteBtn();
       });
@@ -1066,11 +1088,17 @@ export function renderLessonView(container, ctx, params = {}) {
     };
 
     if (noteTextarea) {
+      flushNote = () => {
+        if (!noteSaveTimer) return;
+        window.clearTimeout(noteSaveTimer);
+        noteSaveTimer = null;
+        persistNote(false);
+      };
       noteTextarea.addEventListener('input', () => {
         if (noteStatus) noteStatus.textContent = '正在输入...';
         if (noteSaveTimer) window.clearTimeout(noteSaveTimer);
         noteSaveTimer = window.setTimeout(() => {
-          if (!container.isConnected) return;
+          noteSaveTimer = null;
           persistNote(false);
         }, 600);
       });
@@ -1089,10 +1117,5 @@ export function renderLessonView(container, ctx, params = {}) {
 
   renderFull();
 
-  return () => {
-    if (noteSaveTimer) {
-      window.clearTimeout(noteSaveTimer);
-      noteSaveTimer = null;
-    }
-  };
+  return flushNote;
 }

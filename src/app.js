@@ -1,24 +1,27 @@
-import { store } from './state/store.js';
-import { COURSES } from './data/courses.js';
-import { renderDashboard } from './components/dashboard.js';
-import { renderRoadmap } from './components/roadmap.js';
-import { renderLessonView } from './components/lessonView.js';
-import { renderSandboxView } from './components/sandboxView.js';
-import { renderCareerView } from './components/careerView.js';
+import { renderPractice, renderReview, renderPlan, practiceCount } from './components/practice.js?v=trial2';
+import { store } from './state/store.js?v=trial2';
+import { COURSES } from './data/courses.js?v=trial2';
+import { renderDashboard } from './components/dashboard.js?v=trial2';
+import { renderRoadmap } from './components/roadmap.js?v=trial2';
+import { renderLessonView } from './components/lessonView.js?v=trial2';
+import { renderSandboxView } from './components/sandboxView.js?v=trial2';
+import { renderCareerView } from './components/careerView.js?v=trial2';
 
 const NAV_ITEMS = [
   {
     id: 'dashboard',
-    label: '学习总览',
+    label: '七天试学',
     hash: '#dashboard',
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>`
   },
+{id:'review', label:'首周复盘', hash:'#review', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4v16h16M8 16v-4m5 4V6m5 10V9"/></svg>'},{id:'plan', label:'10 周项目路线', hash:'#plan', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M5 5h14v16H5zM8 3v4m8-4v4M8 11h8M8 15h5"/></svg>'},
   {
     id: 'roadmap',
-    label: '转型路线图',
+    label: '12 课目录',
     hash: '#roadmap',
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M9 6h6a3 3 0 0 1 3 3v1a3 3 0 0 1-3 3H9a3 3 0 0 0-3 3v2"/></svg>`
   },
+{id:'library', label:'资料与学习记录', hash:'#library', icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h16v16H4zM8 9h8M8 13h6M8 17h4"/></svg>'},
   {
     id: 'lesson',
     label: '课程精读',
@@ -27,14 +30,14 @@ const NAV_ITEMS = [
   },
   {
     id: 'sandbox',
-    label: 'Agent 实验室',
+    label: '场景实验室',
     hash: '#sandbox',
-    badge: 'Lab',
+
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>`
   },
   {
     id: 'career',
-    label: '实战与面试',
+    label: '项目与面试',
     hash: '#career/projects',
     icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>`
   }
@@ -70,11 +73,11 @@ function parseHash(rawHash) {
     return { route: 'dashboard', params: {} };
   }
   const [segment, ...rest] = cleaned.split('/');
-  const sub = rest.length ? decodeURIComponent(rest.join('/')) : '';
+  let sub='';try{sub=decodeURIComponent(rest.join('/'))}catch{}
 
   switch (segment) {
-    case 'dashboard':
-      return { route: 'dashboard', params: {} };
+    case 'dashboard': return { route:'dashboard', params:{day:sub} };
+    case 'plan': case 'review': case 'library': return {route:segment,params:{}};
     case 'roadmap':
       return { route: 'roadmap', params: sub ? { stageId: sub } : {} };
     case 'lesson':
@@ -97,8 +100,8 @@ function buildHash(route, params = {}) {
     return `#${normalized}`;
   }
   switch (normalized) {
-    case 'dashboard':
-      return '#dashboard';
+    case 'dashboard': return params.day?'#dashboard/'+params.day:'#dashboard';
+    case 'plan': case 'review': case 'library': return '#'+normalized;
     case 'roadmap':
       return params.stageId ? `#roadmap/${encodeURIComponent(params.stageId)}` : '#roadmap';
     case 'lesson':
@@ -176,8 +179,8 @@ function updateProgressChrome() {
 
   const xpVal = document.getElementById('topbar-xp-value');
   const pctVal = document.getElementById('topbar-pct-value');
-  if (xpVal) xpVal.textContent = `${stats.xp} XP`;
-  if (pctVal) pctVal.textContent = `${stats.percent}%`;
+  if (xpVal) xpVal.textContent = "首周验收";
+  if (pctVal) pctVal.textContent = practiceCount()+" / 7";
 
   const sideLevel = document.getElementById('sidebar-level');
   const sidePct = document.getElementById('sidebar-pct');
@@ -188,7 +191,7 @@ function updateProgressChrome() {
   if (sideLevel) sideLevel.textContent = stats.levelName || 'Agent 探索者';
   if (sidePct) sidePct.textContent = `${stats.percent}%`;
   if (sideBar) sideBar.style.width = `${Math.min(100, Math.max(0, stats.percent))}%`;
-  if (sideCount) sideCount.textContent = `已完成 ${stats.completedCount}/${stats.totalCourses} 课`;
+  if (sideCount) sideCount.textContent = `已读 ${stats.completedCount}/${stats.totalCourses} 课`;
   if (sideXp) sideXp.textContent = `${stats.xp} XP`;
 }
 
@@ -199,11 +202,11 @@ function mountShell() {
   appEl.innerHTML = `
     <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
     <aside class="sidebar" aria-label="主导航">
-      <div id="brand-home-btn" class="sidebar-brand" role="button" tabindex="0" aria-label="返回学习总览">
+      <div id="brand-home-btn" class="sidebar-brand" role="button" tabindex="0" aria-label="返回七天试学">
         <div class="brand-logo">${BRAND_LOGO_SVG}</div>
         <div class="brand-text">
           <span class="brand-name">AgentForge</span>
-          <span class="brand-tagline">AI Agent 转型实战营</span>
+          <span class="brand-tagline">AI 应用开发练习室</span>
         </div>
       </div>
 
@@ -219,6 +222,7 @@ function mountShell() {
       </nav>
 
       <div class="sidebar-footer">
+        <a href="./v1/#dashboard" class="af-original" aria-label="查看初版网站和历史版本"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" width="17" height="17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2-5.65L3 9m0-6v6h6M12 7v5l3 2"/></svg>查看初版<span>↗</span></a>
         <div class="sidebar-progress-card">
           <div class="sidebar-progress-top">
             <span class="sidebar-level" id="sidebar-level">Agent 探索者</span>
@@ -228,7 +232,7 @@ function mountShell() {
             <div class="progress-fill" id="sidebar-progress-fill" style="width: 0%"></div>
           </div>
           <div class="sidebar-progress-meta">
-            <span id="sidebar-course-count">已完成 0/${COURSES.length} 课</span>
+            <span id="sidebar-course-count">已读 0/${COURSES.length} 课</span>
             <span id="sidebar-xp-count">0 XP</span>
           </div>
         </div>
@@ -258,11 +262,11 @@ function mountShell() {
       </div>
 
       <div class="topbar-right">
-        <button type="button" id="topbar-xp-pill" class="xp-pill" title="查看学习总览与经验值">
+        <button type="button" id="topbar-xp-pill" class="xp-pill" title="查看首周复盘">
           <span class="xp-pill-dot" aria-hidden="true"></span>
           <span class="xp-pill-value" id="topbar-xp-value">0 XP</span>
           <span class="xp-pill-sep" aria-hidden="true">·</span>
-          <span class="xp-pill-pct" id="topbar-pct-value">0%</span>
+          <span class="xp-pill-pct" id="topbar-pct-value" data-week-score>0%</span>
         </button>
         <button type="button" id="theme-toggle-btn" class="theme-toggle-btn" aria-label="切换主题"></button>
       </div>
@@ -299,10 +303,10 @@ function renderErrorBoundary(container, route, err) {
     <section class="error-boundary" role="alert">
       <span class="badge badge-danger">视图渲染异常</span>
       <h2>页面加载遇到一点问题</h2>
-      <p>当前模块（<code>${escapeHtml(route)}</code>）未能正常渲染，你可以刷新重试或返回学习总览。</p>
+      <p>当前模块（<code>${escapeHtml(route)}</code>）未能正常渲染，你可以刷新重试或返回七天试学。</p>
       <pre>${escapeHtml(err && (err.stack || err.message) ? (err.message || String(err)) : 'Unknown render error')}</pre>
       <div class="row">
-        <button type="button" class="btn btn-primary" id="err-back-home">返回学习总览</button>
+        <button type="button" class="btn btn-primary" id="err-back-home">返回七天试学</button>
         <button type="button" class="btn btn-secondary" id="err-reload-view">重新渲染</button>
       </div>
     </section>
@@ -359,7 +363,10 @@ function renderCurrentRoute() {
   try {
     let maybeCleanup;
     switch (parsed.route) {
-      case 'dashboard':
+      case 'dashboard': maybeCleanup=renderPractice(viewRoot,ctx,mergedParams);break;
+      case 'plan': maybeCleanup=renderPlan(viewRoot,ctx);break;
+      case 'review': maybeCleanup=renderReview(viewRoot,ctx);break;
+      case 'library':
         maybeCleanup = renderDashboard(viewRoot, ctx, mergedParams);
         break;
       case 'roadmap':
@@ -546,7 +553,7 @@ function bindShellEvents() {
   });
 
   document.getElementById('topbar-xp-pill')?.addEventListener('click', () => {
-    ctx.navigate('dashboard');
+    ctx.navigate('review');
   });
 
   document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
@@ -576,7 +583,7 @@ function init() {
   window.addEventListener('hashchange', renderCurrentRoute);
 
   if (!window.location.hash) {
-    window.history.replaceState(null, '', '#dashboard');
+    try{window.history.replaceState(null, '', '#dashboard')}catch{}
   }
   renderCurrentRoute();
 }

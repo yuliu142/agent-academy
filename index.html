@@ -3,33 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="AgentForge · AI Agent 工程师转型实战营 — 系统掌握 LLM、Tool Use、MCP、RAG、Memory 与 Multi-Agent 工程化实战。" />
+  <meta name="description" content="AgentForge · 七天试学与 10 周项目路线 — 系统掌握 LLM、Tool Use、MCP、RAG、Memory 与 Multi-Agent 工程化实战。" />
   <meta name="theme-color" content="#0b0e14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="AgentForge" />
-  <title>AgentForge · AI Agent 工程师转型实战营</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src blob:; connect-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>AgentForge · 七天试学与 10 周项目路线</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <script>
-    (function () {
-      try {
-        var raw = localStorage.getItem('agentforge_v1_state');
-        if (raw) {
-          var parsed = JSON.parse(raw);
-          if (parsed && (parsed.theme === 'light' || parsed.theme === 'dark')) {
-            document.documentElement.dataset.theme = parsed.theme;
-          }
-        }
-      } catch (e) {
-        // Ignore storage read issues and fall back to default dark theme
-      }
-    })();
-  </script>
-  <link rel="stylesheet" href="./src/styles/tokens.css" />
-  <link rel="stylesheet" href="./src/styles/layout.css" />
-  <link rel="stylesheet" href="./src/styles/components.css" />
+
+  <link rel="stylesheet" href="./src/styles/tokens.css?v=trial2" />
+  <link rel="stylesheet" href="./src/styles/layout.css?v=trial2" />
+  <link rel="stylesheet" href="./src/styles/components.css?v=trial2" />
+  <link rel="stylesheet" href="./src/styles/practice.css?v=trial2" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -40,6 +28,6 @@
     </div>
   </div>
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
-  <script type="module" src="./src/app.js"></script>
+  <script type="module" src="./src/app.js?v=trial2"></script>
 </body>
 </html>

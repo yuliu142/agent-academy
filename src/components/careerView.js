@@ -1,5 +1,5 @@
-import { PROJECTS, INTERVIEW_QUESTIONS } from '../data/career.js';
-import { store } from '../state/store.js';
+import { PROJECTS, INTERVIEW_QUESTIONS } from '../data/career.js?v=trial2';
+import { store } from '../state/store.js?v=trial2';
 
 let activeCleanup = null;
 
@@ -13,8 +13,8 @@ const INTERVIEW_CATEGORIES = [
 
 const MASTERY_FILTERS = [
   { id: 'all', label: '全部题目' },
-  { id: 'unmastered', label: '未掌握' },
-  { id: 'mastered', label: '已掌握' },
+  { id: 'unmastered', label: '待复习' },
+  { id: 'mastered', label: '已读' },
 ];
 
 function escapeHtml(value) {
@@ -138,32 +138,32 @@ export function renderCareerView(container, ctx = {}, params = {}) {
         <div class="row-between" style="gap: 1rem; flex-wrap: wrap; align-items: flex-start;">
           <div style="max-width: 720px;">
             <div class="row" style="gap: 0.5rem; margin-bottom: 0.45rem; flex-wrap: wrap;">
-              <span class="badge badge-accent">Career &amp; Portfolio</span>
-              <span class="badge">简历项目 · 高频面经</span>
+              <span class="badge badge-accent">项目与面试</span>
+              <span class="badge">可选练习</span>
             </div>
-            <h1 style="margin: 0 0 0.45rem 0;">实战项目蓝图与面试冲刺</h1>
+            <h1 style="margin: 0 0 0.45rem 0;">项目练习与面试准备</h1>
             <p style="margin: 0; color: var(--text-secondary); line-height: 1.6;">
-              打磨可直接写入简历的端到端 AI Agent 工程项目，结合一线大厂高频面试题库与架构追问，系统完成工程落地与求职准备。
+              选一个项目做出可复现的原型，记录测试结果和失败案例，再用面试题练习解释设计选择。
             </p>
           </div>
 
           <div class="row" style="gap: 0.75rem; flex-wrap: wrap;">
             <div class="stat-card" style="padding: 0.75rem 1rem; min-width: 148px;">
-              <div class="stat-label">项目实施里程碑</div>
+              <div class="stat-label">项目清单已勾选</div>
               <div class="stat-value" style="font-size: 1.2rem;">
                 ${projectStats.done} / ${projectStats.total}
               </div>
               <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.15rem;">
-                总进度 ${projectStats.percent}%
+                勾选比例 ${projectStats.percent}%
               </div>
             </div>
             <div class="stat-card" style="padding: 0.75rem 1rem; min-width: 148px;">
-              <div class="stat-label">面试题掌握度</div>
+              <div class="stat-label">面试题已读</div>
               <div class="stat-value" style="font-size: 1.2rem;">
                 ${masteredCount} / ${questions.length}
               </div>
               <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.15rem;">
-                掌握率 ${interviewPercent}%
+                已读比例 ${interviewPercent}%
               </div>
             </div>
           </div>
@@ -178,7 +178,7 @@ export function renderCareerView(container, ctx = {}, params = {}) {
           class="tab-btn ${uiState.activeTab === 'projects' ? 'active' : ''}"
           data-career-tab="projects"
         >
-          🛠️ 实战项目蓝图
+          🛠️ 项目练习
           <span class="tag" style="margin-left: 0.4rem;">${projects.length}</span>
         </button>
         <button
@@ -188,7 +188,7 @@ export function renderCareerView(container, ctx = {}, params = {}) {
           class="tab-btn ${uiState.activeTab === 'interview' ? 'active' : ''}"
           data-career-tab="interview"
         >
-          🎯 高频面试题库
+          🎯 面试练习题
           <span class="tag" style="margin-left: 0.4rem;">${masteredCount}/${questions.length}</span>
         </button>
       </div>
@@ -199,7 +199,7 @@ export function renderCareerView(container, ctx = {}, params = {}) {
     if (projects.length === 0) {
       return `
         <div class="empty-state card">
-          <h3>暂无实战项目蓝图</h3>
+          <h3>暂无项目练习</h3>
           <p style="color: var(--text-secondary);">请检查 career.js 项目数据是否正确加载。</p>
         </div>
       `;
@@ -226,7 +226,7 @@ export function renderCareerView(container, ctx = {}, params = {}) {
               <div style="flex: 1; min-width: 240px;">
                 <div class="row" style="gap: 0.45rem; flex-wrap: wrap; margin-bottom: 0.5rem;">
                   <span class="badge" style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace;">
-                    Project 0${idx + 1}
+                    项目 0${idx + 1}
                   </span>
                   ${
                     project.level
@@ -235,12 +235,12 @@ export function renderCareerView(container, ctx = {}, params = {}) {
                   }
                   ${
                     project.duration
-                      ? `<span class="badge">⏱ ${escapeHtml(project.duration)}</span>`
+                      ? `<span class="badge">参考用时 ${escapeHtml(project.duration)}</span>`
                       : ''
                   }
                   ${
                     isComplete
-                      ? '<span class="badge badge-success">已达成全部里程碑 ✓</span>'
+                      ? '<span class="badge badge-success">清单已全部勾选 ✓</span>'
                       : ''
                   }
                 </div>
@@ -262,7 +262,7 @@ export function renderCareerView(container, ctx = {}, params = {}) {
                 "
               >
                 <div class="row-between" style="margin-bottom: 0.4rem; font-size: 0.82rem;">
-                  <span style="color: var(--text-secondary);">实施进度</span>
+                  <span style="color: var(--text-secondary);">清单勾选</span>
                   <strong style="color: ${isComplete ? 'var(--success)' : 'var(--accent)'};">
                     ${doneCount}/${totalCount} · ${pct}%
                   </strong>
@@ -296,10 +296,10 @@ export function renderCareerView(container, ctx = {}, params = {}) {
                   <div>
                     <div class="row-between" style="margin-bottom: 0.45rem; align-items: center;">
                       <span style="font-size: 0.82rem; font-weight: 600; color: var(--text-muted);">
-                        系统架构蓝图 (Architecture Diagram)
+                        系统架构图 · 窄屏可左右滑动
                       </span>
                     </div>
-                    <div class="diagram-box" style="overflow-x: auto;">
+                    <div class="diagram-box af-diagram-scroll" role="region" tabindex="0" aria-label="项目架构图，可左右滚动">
                       ${project.architectureSvg}
                     </div>
                   </div>
@@ -331,7 +331,7 @@ export function renderCareerView(container, ctx = {}, params = {}) {
                   border: 1px solid var(--border);
                 "
               >
-                <h3 style="margin: 0 0 0.6rem 0; font-size: 0.94rem;">📊 评测指标与简历亮点</h3>
+                <h3 style="margin: 0 0 0.6rem 0; font-size: 0.94rem;">📊 评测指标示例（需实测）</h3>
                 <ul style="margin: 0; padding-left: 1.15rem; display: flex; flex-direction: column; gap: 0.45rem; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.55;">
                   ${metrics.map((m) => `<li>${escapeHtml(m)}</li>`).join('')}
                 </ul>
@@ -348,9 +348,9 @@ export function renderCareerView(container, ctx = {}, params = {}) {
               "
             >
               <div class="row-between" style="margin-bottom: 0.7rem; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
-                <h3 style="margin: 0; font-size: 0.95rem;">✅ 实施进度 Checklist</h3>
+                <h3 style="margin: 0; font-size: 0.95rem;">✅ 项目自查清单</h3>
                 <span style="font-size: 0.82rem; color: var(--text-secondary);">
-                  已完成 <strong>${doneCount} / ${totalCount}</strong> 项 (${pct}%)
+                  已勾选 <strong>${doneCount} / ${totalCount}</strong> 项 (${pct}%)
                 </span>
               </div>
 
@@ -411,10 +411,9 @@ export function renderCareerView(container, ctx = {}, params = {}) {
         <div class="callout callout-tip" style="margin: 0;">
           <div class="row-between" style="gap: 0.75rem; flex-wrap: wrap; align-items: center;">
             <div>
-              <strong>简历项目落地建议：</strong>
-              建议优先完成 1 个与你当前岗位强相关的核心项目，按 Checklist 逐项落实评测基准与可观测性指标。
+              <strong>下方指标仅作示例。</strong>请记录测试条件、样本量和基线，简历中只写自己实际完成且能复现的结果。
             </div>
-            <span class="badge badge-accent">总进度 ${overall.done}/${overall.total} (${overall.percent}%)</span>
+            <span class="badge badge-accent">勾选比例 ${overall.done}/${overall.total} (${overall.percent}%)</span>
           </div>
         </div>
         ${projectCardsHtml}
@@ -469,7 +468,7 @@ export function renderCareerView(container, ctx = {}, params = {}) {
           <div class="empty-state card" style="padding: 2rem; text-align: center;">
             <h3 style="margin: 0 0 0.4rem 0;">没有匹配的面试题</h3>
             <p style="margin: 0 0 1rem 0; color: var(--text-secondary); font-size: 0.9rem;">
-              尝试切换分类、掌握状态或清空搜索关键词。
+              尝试切换分类、阅读状态或清空搜索关键词。
             </p>
             <button type="button" class="btn btn-secondary btn-sm" data-interview-action="reset-filters">
               重置筛选条件
@@ -503,7 +502,7 @@ export function renderCareerView(container, ctx = {}, params = {}) {
                           </span>
                           ${
                             isMastered
-                              ? '<span class="badge badge-success">已掌握 ✓</span>'
+                              ? '<span class="badge badge-success">已读 ✓</span>'
                               : ''
                           }
                         </div>
@@ -536,7 +535,7 @@ export function renderCareerView(container, ctx = {}, params = {}) {
                           data-toggle-mastered="${escapeHtml(q.id)}"
                           aria-pressed="${isMastered ? 'true' : 'false'}"
                         >
-                          ${isMastered ? '已掌握 ✓' : '标记已掌握 ✓'}
+                          ${isMastered ? '已读 ✓' : '标记为已读'}
                         </button>
                       </div>
                     </div>
@@ -588,7 +587,7 @@ export function renderCareerView(container, ctx = {}, params = {}) {
                                 ? `
                                   <div class="callout callout-insight" style="margin: 0;">
                                     <div style="font-weight: 650; font-size: 0.85rem; margin-bottom: 0.25rem;">
-                                      🔍 面试官高频追问 (Follow-up)
+                                      🔍 进一步思考
                                     </div>
                                     <div style="font-size: 0.88rem; color: var(--text-secondary); line-height: 1.6;">
                                       ${escapeHtml(q.followUp)}
@@ -614,7 +613,7 @@ export function renderCareerView(container, ctx = {}, params = {}) {
           <div class="row-between" style="gap: 0.75rem; flex-wrap: wrap; align-items: center;">
             <div>
               <div style="font-weight: 650; font-size: 0.96rem;">
-                高频面试题掌握进度：${masteredCount} / ${totalCount} 题 (${pct}%)
+                面试题已读：${masteredCount} / ${totalCount} 题 (${pct}%)
               </div>
               <div style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 0.15rem;">
                 当前筛选显示 ${filtered.length} 道题 · 建议结合项目经历用 STAR 法则复述解析要点
@@ -629,7 +628,7 @@ export function renderCareerView(container, ctx = {}, params = {}) {
               </button>
             </div>
           </div>
-          <div class="progress-bar" aria-label="面试题掌握进度">
+          <div class="progress-bar" aria-label="面试题阅读进度">
             <div class="progress-fill" style="width: ${pct}%;"></div>
           </div>
         </div>
@@ -652,8 +651,8 @@ export function renderCareerView(container, ctx = {}, params = {}) {
           </div>
 
           <div class="row" style="gap: 0.5rem; flex-wrap: wrap; align-items: center;">
-            <span style="font-size: 0.82rem; color: var(--text-muted); font-weight: 600;">掌握状态：</span>
-            <div class="pill-bar" role="group" aria-label="掌握状态筛选">
+            <span style="font-size: 0.82rem; color: var(--text-muted); font-weight: 600;">阅读状态：</span>
+            <div class="pill-bar" role="group" aria-label="阅读状态筛选">
               ${masteryHtml}
             </div>
           </div>
@@ -681,7 +680,7 @@ export function renderCareerView(container, ctx = {}, params = {}) {
 
     root.innerHTML = `
       ${renderHeaderAndTabs(checkedSet, masteredSet)}
-      <section aria-label="${uiState.activeTab === 'projects' ? '实战项目蓝图' : '高频面试题库'}">
+      <section aria-label="${uiState.activeTab === 'projects' ? '项目练习' : '面试练习题'}">
         ${
           uiState.activeTab === 'projects'
             ? renderProjectsTab(checkedSet)
@@ -763,7 +762,7 @@ export function renderCareerView(container, ctx = {}, params = {}) {
         isLocalStoreUpdate = false;
       }
       notify(
-        willBeMastered ? '已标记为已掌握 ✓，继续冲刺！' : '已取消该题掌握标记',
+        willBeMastered ? '该题已标记为已读。' : '已取消该题的已读标记',
         willBeMastered ? 'success' : 'info'
       );
       render();
@@ -806,7 +805,7 @@ export function renderCareerView(container, ctx = {}, params = {}) {
       isLocalStoreUpdate = false;
     }
     notify(
-      isNowChecked ? '已勾选项目实施里程碑 ✓' : '已取消勾选该项目里程碑',
+      isNowChecked ? '已勾选此项 ✓' : '已取消勾选此项',
       isNowChecked ? 'success' : 'info'
     );
     render();

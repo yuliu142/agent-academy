@@ -1,7 +1,7 @@
 {
-  "name": "AgentForge · AI Agent 转型实战营",
+  "name": "AgentForge · 七天试学与 10 周项目路线",
   "short_name": "AgentForge",
-  "description": "面向传统开发者的 AI Agent 工程师转型实战营 — LLM、Tool Use、MCP、RAG、Memory 与 Multi-Agent 系统实战。",
+  "description": "面向传统开发者的 七天试学与 10 周项目路线 — LLM、Tool Use、MCP、RAG、Memory 与 Multi-Agent 系统实战。",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",

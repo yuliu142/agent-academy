@@ -1,6 +1,6 @@
-import { SANDBOX_TOOLS, SANDBOX_SCENARIOS } from '../data/sandbox.js';
-import { ENGINEERING_DRILLS } from '../data/concepts.js';
-import { store } from '../state/store.js';
+import { SANDBOX_TOOLS, SANDBOX_SCENARIOS } from '../data/sandbox.js?v=trial2';
+import { ENGINEERING_DRILLS } from '../data/concepts.js?v=trial2';
+import { store } from '../state/store.js?v=trial2';
 
 let activeCleanup = null;
 
@@ -28,19 +28,6 @@ const MODE_OPTIONS = [
     desc: '多路径假设 · 拓展深度建议 · 更高探索 Token 开销',
   },
 ];
-
-const PROVIDER_DEFAULTS = {
-  gemini: {
-    label: 'Google Gemini API',
-    model: 'gemini-2.5-flash',
-    baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
-  },
-  openai: {
-    label: 'OpenAI 兼容接口',
-    model: 'deepseek-chat',
-    baseUrl: 'https://api.deepseek.com/v1',
-  },
-};
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -99,165 +86,6 @@ function computeTelemetry(revealedSteps, totalSteps) {
   };
 }
 
-function normalizeApiConfig(raw) {
-  const provider = raw?.provider === 'openai' ? 'openai' : 'gemini';
-  const defaults = PROVIDER_DEFAULTS[provider];
-  return {
-    provider,
-    baseUrl:
-      typeof raw?.baseUrl === 'string' && raw.baseUrl.trim()
-        ? raw.baseUrl.trim()
-        : provider === 'openai'
-        ? defaults.baseUrl
-        : '',
-    model:
-      typeof raw?.model === 'string' && raw.model.trim()
-        ? raw.model.trim()
-        : defaults.model,
-    apiKey: typeof raw?.apiKey === 'string' ? raw.apiKey.trim() : '',
-  };
-}
-
-function estimateTokens(text) {
-  const str = String(text || '');
-  if (!str) return 0;
-  return Math.max(1, Math.round(str.length / 2.2));
-}
-
-async function callLiveModel({
-  apiConfig,
-  systemPrompt,
-  userPrompt,
-  enabledTools,
-  toolsCatalog,
-  reasoningMode,
-  signal,
-}) {
-  const cfg = normalizeApiConfig(apiConfig);
-  if (!cfg.apiKey) {
-    throw new Error('尚未配置 API Key，请先在上方「真 API Key 本地配置」中填写并保存。');
-  }
-
-  const enabledToolList = toolsCatalog
-    .filter((t) => enabledTools.includes(t.id))
-    .map((t) => `- ${t.id} (${t.name}): ${t.desc}`)
-    .join('\n');
-
-  const temperature = reasoningMode === 'creative' ? 0.75 : 0.2;
-  const enrichedSystemPrompt = [
-    systemPrompt || '你是一名资深 AI Agent 工程师助手。',
-    '',
-    '【当前沙盒已挂载的工具清单】',
-    enabledToolList || '（无可用工具，若任务需要外部工具请明确说明降级方案与风险边界）',
-    '',
-    `【当前推理策略】${
-      reasoningMode === 'creative'
-        ? '发散探索模式（多角度对比并给出扩展建议）'
-        : '精准严谨模式（基于已知事实逐步推理，不编造数据）'
-    }`,
-    '请按「Thought 思考拆解 → Action 工具调用规划 → Final Answer 结论建议」的清晰结构作答。',
-  ].join('\n');
-
-  const start = performance.now();
-
-  if (cfg.provider === 'gemini') {
-    const modelName = encodeURIComponent(cfg.model || 'gemini-2.5-flash');
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(
-      cfg.apiKey
-    )}`;
-
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal,
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: enrichedSystemPrompt }] },
-        contents: [{ role: 'user', parts: [{ text: userPrompt || '' }] }],
-        generationConfig: { temperature },
-      }),
-    });
-
-    const latencyMs = Math.max(1, Math.round(performance.now() - start));
-    const data = await res.json().catch(() => null);
-
-    if (!res.ok) {
-      const apiMsg = data?.error?.message || `HTTP ${res.status} ${res.statusText}`;
-      throw new Error(`Gemini API 返回错误：${apiMsg}`);
-    }
-
-    const parts = data?.candidates?.[0]?.content?.parts || [];
-    const text = parts
-      .map((p) => p?.text || '')
-      .join('')
-      .trim();
-
-    if (!text) {
-      throw new Error('Gemini API 返回成功但未包含文本输出（可能触发了安全过滤）。');
-    }
-
-    const totalTokens =
-      Number(data?.usageMetadata?.totalTokenCount) ||
-      estimateTokens(enrichedSystemPrompt + userPrompt + text);
-
-    return {
-      text,
-      latencyMs,
-      totalTokens,
-      providerLabel: 'Gemini API',
-      model: cfg.model,
-    };
-  }
-
-  // OpenAI-compatible endpoint
-  const baseUrl = (cfg.baseUrl || PROVIDER_DEFAULTS.openai.baseUrl).replace(/\/+$/, '');
-  const endpoint = baseUrl.endsWith('/chat/completions')
-    ? baseUrl
-    : `${baseUrl}/chat/completions`;
-
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${cfg.apiKey}`,
-    },
-    signal,
-    body: JSON.stringify({
-      model: cfg.model || 'deepseek-chat',
-      temperature,
-      messages: [
-        { role: 'system', content: enrichedSystemPrompt },
-        { role: 'user', content: userPrompt || '' },
-      ],
-    }),
-  });
-
-  const latencyMs = Math.max(1, Math.round(performance.now() - start));
-  const data = await res.json().catch(() => null);
-
-  if (!res.ok) {
-    const apiMsg =
-      data?.error?.message || data?.message || `HTTP ${res.status} ${res.statusText}`;
-    throw new Error(`OpenAI 兼容接口返回错误：${apiMsg}`);
-  }
-
-  const text = String(data?.choices?.[0]?.message?.content || '').trim();
-  if (!text) {
-    throw new Error('模型接口返回成功但 choices[0].message.content 为空。');
-  }
-
-  const totalTokens =
-    Number(data?.usage?.total_tokens) ||
-    estimateTokens(enrichedSystemPrompt + userPrompt + text);
-
-  return {
-    text,
-    latencyMs,
-    totalTokens,
-    providerLabel: 'OpenAI 兼容接口',
-    model: cfg.model,
-  };
-}
-
 export function renderSandboxView(container, ctx = {}, params = {}) {
   if (typeof activeCleanup === 'function') {
     activeCleanup();
@@ -272,11 +100,9 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
     const raw = typeof store?.getState === 'function' ? store.getState() : {};
     return {
       completedDrills: Array.isArray(raw?.completedDrills) ? raw.completedDrills : [],
-      apiConfig: normalizeApiConfig(raw?.apiConfig),
     };
   };
 
-  const initialSnapshot = getStoreSnapshot();
   const initialScenario = scenarios[0] || null;
   const initialDrill = drills[0] || null;
 
@@ -302,8 +128,6 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
 
     // Playground state
     execMode: 'offline', // 'offline' | 'live'
-    byokExpanded: false,
-    apiDraft: { ...initialSnapshot.apiConfig },
     scenarioId: initialScenario ? initialScenario.id : '',
     enabledTools: initialScenario
       ? Array.isArray(initialScenario.recommendedTools)
@@ -475,157 +299,36 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
     updateExecutionSection(false);
   }
 
-  async function runLiveCall() {
-    stopAutoPlay();
-    abortLiveRequest();
-
-    const savedCfg = getStoreSnapshot().apiConfig;
-    const effectiveCfg = normalizeApiConfig({
-      ...savedCfg,
-      ...state.apiDraft,
-    });
-
-    if (!effectiveCfg.apiKey) {
-      state.byokExpanded = true;
-      state.liveError =
-        '尚未填写本地 API Key。你可以在上方填入 Google AI Studio / DeepSeek Key，或一键切回零 Key 离线高保真模拟。';
-      state.liveTrace = [
-        {
-          step: 1,
-          agent: 'BYOK Gateway',
-          type: 'warning',
-          title: '未检测到本地 API Key',
-          content: state.liveError,
-          tokens: 0,
-          latencyMs: 0,
-        },
-      ];
-      renderAll();
-      notify('请先配置本地 API Key，或切回离线模拟模式', 'warning');
-      return;
-    }
-
-    const controller = new AbortController();
-    state.liveAbortController = controller;
-    state.liveLoading = true;
-    state.liveError = null;
-
-    const providerLabel =
-      effectiveCfg.provider === 'gemini' ? 'Google Gemini API' : 'OpenAI 兼容接口';
-    const enabledNames = tools
-      .filter((t) => state.enabledTools.includes(t.id))
-      .map((t) => t.name)
-      .join('、');
-
-    state.liveTrace = [
-      {
-        step: 1,
-        agent: 'Orchestrator',
-        type: 'thought',
-        title: `已向 ${providerLabel} (${effectiveCfg.model}) 发送真实请求`,
-        content: [
-          `推理策略：${state.mode === 'precise' ? '精准严谨 (temp=0.2)' : '发散探索 (temp=0.75)'}`,
-          `已声明工具：${enabledNames || '无（纯模型推理）'}`,
-          `User Prompt：${state.userPrompt}`,
-        ].join('\n'),
-        tokens: estimateTokens(state.systemPrompt + state.userPrompt),
-        latencyMs: 12,
-      },
-    ];
-    updateExecutionSection(true);
-
-    try {
-      const result = await callLiveModel({
-        apiConfig: effectiveCfg,
-        systemPrompt: state.systemPrompt,
-        userPrompt: state.userPrompt,
-        enabledTools: state.enabledTools,
-        toolsCatalog: tools,
-        reasoningMode: state.mode,
-        signal: controller.signal,
-      });
-
-      if (!root.isConnected || state.liveAbortController !== controller) return;
-
-      state.liveLoading = false;
-      state.liveAbortController = null;
-      state.liveTrace = [
-        state.liveTrace[0],
-        {
-          step: 2,
-          agent: `${result.providerLabel} · ${result.model}`,
-          type: 'answer',
-          title: '真实模型响应结果 (Live Output)',
-          content: result.text,
-          tokens: result.totalTokens,
-          latencyMs: result.latencyMs,
-        },
-      ];
-      updateExecutionSection(true);
-      notify(`真实模型响应完成（${result.latencyMs} ms）`, 'success');
-    } catch (err) {
-      if (err?.name === 'AbortError') return;
-      if (!root.isConnected) return;
-
-      state.liveLoading = false;
-      state.liveAbortController = null;
-      const errMsg = err?.message || String(err);
-      const isNetworkOrCors =
-        /failed to fetch|networkerror|load failed|cors/i.test(errMsg);
-      const hint = isNetworkOrCors
-        ? '\n\n可能原因：浏览器跨域 (CORS) 限制、网络代理拦截或 Base URL 填写有误。建议检查接口地址，或点击下方按钮一键切回离线高保真模拟。'
-        : '\n\n请检查 API Key 是否有效、模型名称是否正确或账户额度是否充足，也可以随时切回离线模拟继续实验。';
-
-      state.liveError = errMsg;
-      state.liveTrace = [
-        ...state.liveTrace,
-        {
-          step: state.liveTrace.length + 1,
-          agent: 'BYOK Gateway',
-          type: 'warning',
-          title: '真实 API 调用失败',
-          content: `${errMsg}${hint}`,
-          tokens: 0,
-          latencyMs: 0,
-        },
-      ];
-      updateExecutionSection(true);
-      notify('真实 API 调用失败，可一键切回离线模拟', 'error');
-    }
-  }
-
   function renderTopHeaderAndTabs() {
     const snapshot = getStoreSnapshot();
     const passedCount = drills.filter((d) =>
       snapshot.completedDrills.includes(d.id)
     ).length;
-    const hasKey = Boolean(snapshot.apiConfig.apiKey || state.apiDraft.apiKey);
-    const isLiveReady = state.execMode === 'live' && hasKey;
 
     return `
       <header class="section-header" style="margin-bottom: 0;">
         <div class="row-between" style="gap: 1rem; flex-wrap: wrap; align-items: flex-start; width: 100%;">
           <div style="max-width: 740px;">
             <div class="row" style="gap: 0.5rem; margin-bottom: 0.45rem; flex-wrap: wrap;">
-              <span class="badge badge-accent">Dual-Mode Agent Lab</span>
-              <span class="badge">零 Key 离线实战 · BYOK 真模型扩展</span>
+<span class="badge badge-accent">案例回放</span>
+<span class="badge">离线模拟</span>
             </div>
-            <h1 style="margin: 0 0 0.45rem 0;">双模 AI Agent 实战实验室</h1>
+<h1>场景实验室</h1>
             <p style="margin: 0; color: var(--text-secondary); line-height: 1.6;">
-              无需 API Key 即可体验高保真 <strong>Thought → Action → Observation → Answer</strong> 思考链推演，并在工程闯关中亲手编写 Tool Schema、防注入 System Prompt 与排查线上死循环；配置本地 Key 后亦可一键直连真实大模型。
+三个固定场景展示工具和模式对答案的影响。输入只读，轨迹、耗时与用量均为模拟值。要亲自写代码，请进入<a href="#dashboard">七天试学</a>。
             </p>
           </div>
 
           <div class="row" style="gap: 0.65rem; flex-wrap: wrap; align-items: center;">
             <div class="stat-card" style="padding: 0.65rem 0.95rem; min-width: 140px;">
-              <div class="stat-label">工程闯关通关</div>
+              <div class="stat-label">自检完成</div>
               <div class="stat-value" style="font-size: 1.15rem;">${passedCount} / ${drills.length}</div>
             </div>
             <div class="stat-card" style="padding: 0.65rem 0.95rem; min-width: 158px;">
               <div class="stat-label">当前沙盒模式</div>
               <div style="display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 650; font-size: 0.88rem; color: var(--text-primary); margin-top: 2px;">
-                <span class="status-dot ${isLiveReady ? 'live' : 'offline'}"></span>
-                <span>${state.execMode === 'live' ? '真 API Key 直连' : '离线高保真模拟'}</span>
+<span class="status-dot offline"></span>
+<span>离线回放</span>
               </div>
             </div>
           </div>
@@ -640,7 +343,7 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
           class="tab-btn ${state.activeTab === 'playground' ? 'active' : ''}"
           data-lab-tab="playground"
         >
-          🧪 思考链沙盒 (离线 / 真 Key)
+          案例回放
         </button>
         <button
           type="button"
@@ -649,209 +352,10 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
           class="tab-btn ${state.activeTab === 'drills' ? 'active' : ''}"
           data-lab-tab="drills"
         >
-          ⚡ 工程闯关训练 (零 Key 实战)
+          ⚡ 格式与排障自检
           <span class="tag" style="margin-left: 0.35rem;">${passedCount}/${drills.length}</span>
         </button>
       </div>
-    `;
-  }
-
-  function renderByokPanelHtml() {
-    const savedCfg = getStoreSnapshot().apiConfig;
-    const draft = state.apiDraft;
-    const hasSavedKey = Boolean(savedCfg.apiKey);
-    const isLive = state.execMode === 'live';
-    const providerLabel =
-      draft.provider === 'gemini' ? 'Google Gemini API' : 'OpenAI 兼容接口';
-
-    return `
-      <section class="byok-panel card" aria-label="执行模式与本地 API Key 配置" style="padding: 1rem 1.15rem;">
-        <div class="row-between" style="gap: 0.85rem; flex-wrap: wrap; align-items: center;">
-          <div class="row" style="gap: 0.65rem; align-items: center; flex-wrap: wrap;">
-            <span class="status-dot ${isLive && hasSavedKey ? 'live' : 'offline'}" aria-hidden="true"></span>
-            <div>
-              <div style="font-weight: 650; font-size: 0.93rem; color: var(--text-primary);">
-                ${
-                  isLive
-                    ? hasSavedKey
-                      ? `真 API Key 直连已就绪 · ${escapeHtml(providerLabel)} (${escapeHtml(
-                          savedCfg.model
-                        )})`
-                      : '真 API Key 直连模式 · 待填写本地 Key'
-                    : '离线高保真模拟引擎 · 零 Key 即点即跑'
-                }
-              </div>
-              <div style="font-size: 0.8rem; color: var(--text-secondary);">
-                ${
-                  isLive
-                    ? '点击运行将直接从浏览器请求你配置的模型接口，展示真实耗时与 Token 消耗'
-                    : '完整模拟 ReAct / RAG / Multi-Agent 思考链与工具降级逻辑；随时可切换 BYOK 真模型'
-                }
-              </div>
-            </div>
-          </div>
-
-          <div class="row" style="gap: 0.6rem; flex-wrap: wrap; align-items: center;">
-            <div class="mode-switch" role="group" aria-label="沙盒执行引擎切换">
-              <button
-                type="button"
-                class="tab-btn ${!isLive ? 'active' : ''}"
-                data-exec-mode="offline"
-                aria-pressed="${!isLive ? 'true' : 'false'}"
-              >
-                离线高保真模拟
-              </button>
-              <button
-                type="button"
-                class="tab-btn ${isLive ? 'active' : ''}"
-                data-exec-mode="live"
-                aria-pressed="${isLive ? 'true' : 'false'}"
-              >
-                真 API Key 直连
-              </button>
-            </div>
-            <button
-              type="button"
-              class="btn btn-ghost btn-sm"
-              data-byok-action="toggle-panel"
-              aria-expanded="${state.byokExpanded ? 'true' : 'false'}"
-            >
-              ${state.byokExpanded ? '收起 Key 配置 ▴' : 'BYOK 配置 ▾'}
-            </button>
-          </div>
-        </div>
-
-        ${
-          state.byokExpanded
-            ? `
-              <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border);" class="stack">
-                <div class="callout callout-insight" style="margin: 0;">
-                  <div class="callout-title">🔒 本地隐私与免费上手建议</div>
-                  <div style="font-size: 0.84rem; color: var(--text-secondary); line-height: 1.55;">
-                    Key 仅存于本地浏览器 <code>localStorage</code>，绝不经过第三方中转。无 Key 时直接用<strong>离线模拟模式</strong>即可完成全部学习；有 Key 推荐 <strong>Google AI Studio（Gemini 免费额度）</strong> 或 <strong>DeepSeek API</strong>。
-                  </div>
-                </div>
-
-                <div class="grid-2" style="gap: 0.85rem;">
-                  <div>
-                    <label for="byok-provider" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.35rem;">
-                      模型服务商 (Provider)
-                    </label>
-                    <select id="byok-provider" class="select" data-byok-input="provider">
-                      <option value="gemini" ${draft.provider === 'gemini' ? 'selected' : ''}>
-                        Gemini API (Google AI Studio · 推荐)
-                      </option>
-                      <option value="openai" ${draft.provider === 'openai' ? 'selected' : ''}>
-                        OpenAI 兼容接口 (DeepSeek / OpenAI / 硅基流动等)
-                      </option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label for="byok-model" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.35rem;">
-                      模型名称 (Model)
-                    </label>
-                    <input
-                      id="byok-model"
-                      type="text"
-                      class="input"
-                      data-byok-input="model"
-                      value="${escapeHtml(draft.model)}"
-                      placeholder="${
-                        draft.provider === 'gemini' ? 'gemini-2.5-flash' : 'deepseek-chat'
-                      }"
-                    />
-                  </div>
-
-                  ${
-                    draft.provider === 'openai'
-                      ? `
-                        <div>
-                          <div class="row-between" style="margin-bottom: 0.35rem; align-items: center;">
-                            <label for="byok-baseurl" style="font-size: 0.82rem; font-weight: 600;">
-                              Base URL
-                            </label>
-                            <div class="row" style="gap: 0.3rem;">
-                              <button type="button" class="btn btn-ghost btn-sm" style="padding: 2px 7px; font-size: 0.74rem;" data-byok-preset="deepseek">
-                                填入 DeepSeek
-                              </button>
-                              <button type="button" class="btn btn-ghost btn-sm" style="padding: 2px 7px; font-size: 0.74rem;" data-byok-preset="openai">
-                                填入 OpenAI
-                              </button>
-                            </div>
-                          </div>
-                          <input
-                            id="byok-baseurl"
-                            type="url"
-                            class="input"
-                            data-byok-input="baseUrl"
-                            value="${escapeHtml(draft.baseUrl)}"
-                            placeholder="https://api.deepseek.com/v1"
-                          />
-                        </div>
-                      `
-                      : `
-                        <div>
-                          <label style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.35rem;">
-                            Gemini 官方接口端点 (只读)
-                          </label>
-                          <div
-                            style="
-                              padding: 9px 12px;
-                              border-radius: var(--radius-sm);
-                              border: 1px solid var(--border);
-                              background: var(--bg-code);
-                              font-family: var(--font-mono);
-                              font-size: 0.78rem;
-                              color: var(--text-muted);
-                              overflow-x: auto;
-                              white-space: nowrap;
-                            "
-                          >
-                            https://generativelanguage.googleapis.com/v1beta/models/${escapeHtml(
-                              draft.model || 'gemini-2.5-flash'
-                            )}:generateContent
-                          </div>
-                        </div>
-                      `
-                  }
-
-                  <div>
-                    <label for="byok-apikey" style="display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.35rem;">
-                      API Key (仅存本地浏览器)
-                    </label>
-                    <input
-                      id="byok-apikey"
-                      type="password"
-                      class="input"
-                      data-byok-input="apiKey"
-                      value="${escapeHtml(draft.apiKey)}"
-                      autocomplete="off"
-                      placeholder="${
-                        draft.provider === 'gemini' ? 'AIzaSy...' : 'sk-...'
-                      }"
-                    />
-                  </div>
-                </div>
-
-                <div class="row-between" style="gap: 0.6rem; flex-wrap: wrap; align-items: center;">
-                  <div class="row" style="gap: 0.5rem; flex-wrap: wrap;">
-                    <button type="button" class="btn btn-primary btn-sm" data-byok-action="save">
-                      💾 保存本地配置
-                    </button>
-                    <button type="button" class="btn btn-ghost btn-sm" data-byok-action="clear">
-                      🗑 清除已存 Key
-                    </button>
-                  </div>
-                  <span style="font-size: 0.78rem; color: var(--text-muted);">
-                    ${hasSavedKey ? '✓ 本地已保存 API Key' : '当前未保存 API Key（离线模式可随时使用）'}
-                  </span>
-                </div>
-              </div>
-            `
-            : ''
-        }
-      </section>
     `;
   }
 
@@ -1081,64 +585,6 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
   function renderTraceTimelineHtml() {
     const scenario = getScenario();
 
-    if (state.execMode === 'live') {
-      if (state.liveTrace.length === 0) {
-        const hasKey = Boolean(
-          getStoreSnapshot().apiConfig.apiKey || state.apiDraft.apiKey
-        );
-        return `
-          <div class="empty-state" style="padding: 2rem 1.5rem;">
-            <div style="font-size: 2rem; line-height: 1;">🚀</div>
-            <h3 style="margin: 0; font-size: 1.05rem;">
-              ${hasKey ? '真 API Key 直连模式已就绪' : '请先填写本地 API Key，或切回离线模拟'}
-            </h3>
-            <p style="margin: 0 auto; max-width: 480px; font-size: 0.88rem; color: var(--text-secondary); line-height: 1.55;">
-              点击下方按钮将使用左侧的 System Prompt、User Prompt 与已挂载工具说明，向你配置的模型接口发送真实请求并统计真实耗时与 Token。
-            </p>
-            <div class="row" style="justify-content: center; gap: 0.65rem; flex-wrap: wrap; margin-top: 0.25rem;">
-              <button type="button" class="btn btn-primary" data-exec-action="live-run">
-                🚀 发送真实请求
-              </button>
-              <button type="button" class="btn btn-secondary" data-exec-mode="offline">
-                ⚡ 切回离线高保真模拟
-              </button>
-            </div>
-          </div>
-        `;
-      }
-
-      const cardsHtml = renderStepCardsHtml(state.liveTrace, 0);
-      const loadingHtml = state.liveLoading
-        ? `
-          <div class="trace-step trace-action">
-            <div class="row" style="gap: 0.6rem; align-items: center;">
-              <span class="badge badge-accent">请求中…</span>
-              <span style="font-size: 0.88rem; color: var(--text-secondary);">
-                正在等待真实大模型返回推理结果，请稍候…
-              </span>
-            </div>
-          </div>
-        `
-        : '';
-
-      const fallbackHtml = state.liveError
-        ? `
-          <div class="callout callout-warning" style="margin-top: 0.9rem;">
-            <div class="row-between" style="gap: 0.75rem; flex-wrap: wrap; align-items: center;">
-              <div style="font-size: 0.85rem; color: var(--text-secondary);">
-                无需卡在 Key 或网络环境上，可随时切回零 Key 离线高保真模拟继续实验。
-              </div>
-              <button type="button" class="btn btn-primary btn-sm" data-exec-mode="offline">
-                ⚡ 一键切换至离线模拟
-              </button>
-            </div>
-          </div>
-        `
-        : '';
-
-      return `<div class="trace-timeline">${cardsHtml}${loadingHtml}</div>${fallbackHtml}`;
-    }
-
     // Offline simulation mode
     const revealedSteps = state.trace.slice(0, state.revealedCount);
     const total = state.trace.length;
@@ -1219,11 +665,9 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
       `;
     }
 
-    const isLive = state.execMode === 'live';
 
     return `
       <div class="stack" style="gap: 1.25rem;">
-        ${renderByokPanelHtml()}
 
         <section aria-label="实验场景选择">
           <div class="row-between" style="margin-bottom: 0.65rem; align-items: center;">
@@ -1298,12 +742,9 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
                   <label for="sandbox-user-prompt" style="font-weight: 600; font-size: 0.86rem;">
                     User Prompt (用户输入任务)
                   </label>
-                  <button type="button" class="btn btn-ghost btn-sm" data-config-action="reset-prompts">
-                    恢复默认 Prompt
-                  </button>
                 </div>
                 <textarea
-                  id="sandbox-user-prompt"
+                  id="sandbox-user-prompt" readonly
                   class="note-textarea"
                   rows="3"
                   data-input="userPrompt"
@@ -1319,7 +760,7 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
                   System Prompt (系统人设与工具约束)
                 </label>
                 <textarea
-                  id="sandbox-system-prompt"
+                  id="sandbox-system-prompt" readonly
                   class="note-textarea"
                   rows="4"
                   data-input="systemPrompt"
@@ -1334,22 +775,6 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
             <div class="card stack" style="gap: 0.85rem;">
               <div class="row-between" style="gap: 0.75rem; flex-wrap: wrap; align-items: center;">
                 <div class="row" style="gap: 0.5rem; flex-wrap: wrap;">
-                  ${
-                    isLive
-                      ? `
-                        <button type="button" class="btn btn-primary" data-control="live-run" ${
-                          state.liveLoading ? 'disabled' : ''
-                        }>
-                          ${state.liveLoading ? '⏳ 正在调用真实模型…' : '🚀 发送真实请求'}
-                        </button>
-                        <button type="button" class="btn btn-ghost" data-control="reset">
-                          重置
-                        </button>
-                        <button type="button" class="btn btn-secondary btn-sm" data-exec-mode="offline">
-                          切回离线模拟
-                        </button>
-                      `
-                      : `
                         <button type="button" class="btn btn-primary" data-control="step">
                           单步执行
                         </button>
@@ -1362,14 +787,12 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
                         <button type="button" class="btn btn-ghost" data-control="reset">
                           重置
                         </button>
-                      `
-                  }
                 </div>
                 <span
                   style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary);"
                   data-sandbox-progress-label
                 >
-                  ${isLive ? 'BYOK 实测模式' : `0 / ${state.trace.length} 步 (0%)`}
+0 / ${state.trace.length} 步 (0%)
                 </span>
               </div>
 
@@ -1406,7 +829,7 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
             <div class="card" style="padding: 1.15rem;">
               <div class="row-between" style="margin-bottom: 0.85rem; align-items: center;">
                 <h2 style="margin: 0; font-size: 1.02rem;">
-                  ${isLive ? '真实模型执行记录 (Live Trace)' : '实时执行轨迹 (Execution Trace)'}
+案例执行记录（模拟）
                 </h2>
                 <span class="tag">${escapeHtml(scenario.title)}</span>
               </div>
@@ -1425,7 +848,7 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
         <div class="empty-state" style="padding: 1.4rem 1.2rem;">
           <div style="font-size: 1.45rem; line-height: 1;">🧪</div>
           <div style="font-size: 0.88rem; color: var(--text-secondary);">
-            完成上方${drill.mode === 'code' ? '代码/配置编写' : '故障修复方案勾选'}后，点击<strong>「运行自动化校验」</strong>查看逐项工程检查报告。
+            完成上方${drill.mode === 'code' ? '代码/配置编写' : '故障修复方案勾选'}后，点击<strong>「运行练习自检」</strong>查看逐项工程检查报告。
           </div>
         </div>
       `;
@@ -1444,7 +867,7 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
               <div class="callout-title">
                 ${
                   res.passed
-                    ? `🎉 校验全部通过（${passedChecks}/${checks.length}）· 已记录通关进度`
+                    ? `🎉 规则自检通过（${passedChecks}/${checks.length}）· 已记录通关进度`
                     : `未完全通过（已通过 ${passedChecks}/${checks.length} 项）· 请根据下方明细修正`
                 }
               </div>
@@ -1639,10 +1062,10 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
           <div class="row-between" style="gap: 0.75rem; flex-wrap: wrap; align-items: center;">
             <div>
               <div style="font-weight: 650; font-size: 0.96rem;">
-                零 Key 工程闯关进度：已通关 ${passedCount} / ${drills.length} 关 (${progressPct}%)
+                零 Key 规则自检进度：已通关 ${passedCount} / ${drills.length} 关 (${progressPct}%)
               </div>
               <div style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 2px;">
-                全本地自动化规则校验，每通关 1 个工程关卡奖励 <strong>+80 XP</strong>，直接训练真实岗位核心编码与排障能力
+此处只检查格式、关键词和选项。通过自检不代表真实模型或权限验证通过。
               </div>
             </div>
             <span class="badge ${passedCount === drills.length ? 'badge-success' : 'badge-accent'}">
@@ -1703,7 +1126,7 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
             <div class="row-between" style="gap: 0.6rem; flex-wrap: wrap; align-items: center; padding-top: 0.35rem; border-top: 1px solid var(--border);">
               <div class="row" style="gap: 0.5rem; flex-wrap: wrap;">
                 <button type="button" class="btn btn-primary" data-drill-action="validate">
-                  ▶ 运行自动化校验
+                  ▶ 运行练习自检
                 </button>
                 <button type="button" class="btn btn-secondary btn-sm" data-drill-action="hint">
                   💡 查看提示${hints.length ? ` (${shownHintsCount}/${hints.length})` : ''}
@@ -1788,55 +1211,6 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
   }
 
   function updateExecutionSection(scrollToLatest = false) {
-    const isLive = state.execMode === 'live';
-
-    if (isLive) {
-      const telemetry = computeTelemetry(state.liveTrace, state.liveTrace.length);
-      const liveBtn = root.querySelector('[data-control="live-run"]');
-      if (liveBtn) {
-        liveBtn.disabled = state.liveLoading;
-        liveBtn.textContent = state.liveLoading ? '⏳ 正在调用真实模型…' : '🚀 发送真实请求';
-      }
-
-      const progressFill = root.querySelector('[data-sandbox-progress-fill]');
-      if (progressFill) {
-        progressFill.style.width = state.liveLoading
-          ? '55%'
-          : state.liveTrace.length > 0 && !state.liveError
-          ? '100%'
-          : '0%';
-      }
-
-      const progressLabel = root.querySelector('[data-sandbox-progress-label]');
-      if (progressLabel) {
-        progressLabel.textContent = state.liveLoading
-          ? '实时请求中…'
-          : state.liveError
-          ? '调用失败'
-          : state.liveTrace.length >= 2
-          ? '真实响应已完成'
-          : 'BYOK 实测模式';
-      }
-
-      const tokenEl = root.querySelector('[data-stat="tokens"]');
-      if (tokenEl) tokenEl.textContent = telemetry.totalTokens.toLocaleString();
-
-      const latencyEl = root.querySelector('[data-stat="latency"]');
-      if (latencyEl) latencyEl.textContent = `${telemetry.totalLatencyMs} ms`;
-
-      const stepsEl = root.querySelector('[data-stat="steps"]');
-      if (stepsEl) stepsEl.textContent = `${state.liveTrace.length} 步`;
-
-      const toolsEl = root.querySelector('[data-stat="tools"]');
-      if (toolsEl) toolsEl.textContent = String(state.enabledTools.length);
-
-      const timelineEl = root.querySelector('[data-sandbox-timeline]');
-      if (timelineEl) {
-        timelineEl.innerHTML = renderTraceTimelineHtml();
-      }
-      return;
-    }
-
     // Offline mode updates
     const revealedSteps = state.trace.slice(0, state.revealedCount);
     const total = state.trace.length;
@@ -1957,7 +1331,7 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
       }
       notify(
         alreadyPassed
-          ? `✅ 校验全部通过！「${drill.title}」`
+          ? `✅ 规则自检通过！「${drill.title}」`
           : `🎉 恭喜通关「${drill.title}」(+80 XP)`,
         'success'
       );
@@ -1987,87 +1361,6 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
         state.activeTab = labTab;
         renderAll();
       }
-      return;
-    }
-
-    // Execution Mode Switch (Offline vs Live BYOK)
-    const execMode = target.dataset.execMode;
-    if (execMode === 'offline' || execMode === 'live') {
-      if (state.execMode !== execMode) {
-        stopAutoPlay();
-        abortLiveRequest();
-        state.execMode = execMode;
-        if (execMode === 'live' && !getStoreSnapshot().apiConfig.apiKey && !state.apiDraft.apiKey) {
-          state.byokExpanded = true;
-        }
-        renderAll();
-        notify(
-          execMode === 'live'
-            ? '已切换至真 API Key 直连模式'
-            : '已切换至离线高保真模拟模式',
-          'info'
-        );
-      }
-      return;
-    }
-
-    // BYOK Panel Actions
-    const byokAction = target.dataset.byokAction;
-    if (byokAction === 'toggle-panel') {
-      state.byokExpanded = !state.byokExpanded;
-      renderAll();
-      return;
-    }
-    if (byokAction === 'save') {
-      const cfg = normalizeApiConfig(state.apiDraft);
-      state.apiDraft = { ...cfg };
-      isLocalStoreUpdate = true;
-      try {
-        if (typeof store?.saveApiConfig === 'function') {
-          store.saveApiConfig(cfg);
-        }
-      } finally {
-        isLocalStoreUpdate = false;
-      }
-      notify(
-        cfg.apiKey
-          ? '已将 API 配置保存到本地浏览器 localStorage'
-          : '已保存服务商与模型配置（未填写 API Key）',
-        cfg.apiKey ? 'success' : 'info'
-      );
-      renderAll();
-      return;
-    }
-    if (byokAction === 'clear') {
-      isLocalStoreUpdate = true;
-      try {
-        if (typeof store?.clearApiConfig === 'function') {
-          store.clearApiConfig();
-        }
-      } finally {
-        isLocalStoreUpdate = false;
-      }
-      state.apiDraft = normalizeApiConfig({});
-      state.liveTrace = [];
-      state.liveError = null;
-      notify('已清除本地保存的 API Key 与配置', 'info');
-      renderAll();
-      return;
-    }
-
-    const byokPreset = target.dataset.byokPreset;
-    if (byokPreset === 'deepseek') {
-      state.apiDraft.provider = 'openai';
-      state.apiDraft.baseUrl = 'https://api.deepseek.com/v1';
-      state.apiDraft.model = 'deepseek-chat';
-      renderAll();
-      return;
-    }
-    if (byokPreset === 'openai') {
-      state.apiDraft.provider = 'openai';
-      state.apiDraft.baseUrl = 'https://api.openai.com/v1';
-      state.apiDraft.model = 'gpt-4o-mini';
-      renderAll();
       return;
     }
 
@@ -2131,7 +1424,7 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
         if (drill.mode === 'code') {
           drillDrafts.set(drill.id, drill.solutionCode || '');
           renderAll();
-          notify('已将参考标准方案填入编辑器，点击「运行自动化校验」即可测试', 'info');
+          notify('已将参考标准方案填入编辑器，点击「运行练习自检」即可测试', 'info');
         }
       } else if (drillAction === 'copy-solution') {
         const text = drill.solutionCode || '';
@@ -2238,8 +1531,6 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
       runAll();
     } else if (execAction === 'reset') {
       resetRun();
-    } else if (execAction === 'live-run') {
-      runLiveCall();
     }
   };
 
@@ -2263,32 +1554,9 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
       return;
     }
 
-    const byokField = el.dataset?.byokInput;
-    if (byokField === 'model') {
-      state.apiDraft.model = el.value;
-    } else if (byokField === 'baseUrl') {
-      state.apiDraft.baseUrl = el.value;
-    } else if (byokField === 'apiKey') {
-      state.apiDraft.apiKey = el.value;
-    }
   };
 
   const onChange = (event) => {
-    const el = event.target;
-    if (!el) return;
-    if (el.dataset?.byokInput === 'provider') {
-      const nextProvider = el.value === 'openai' ? 'openai' : 'gemini';
-      const prevDefaults = PROVIDER_DEFAULTS[state.apiDraft.provider];
-      const nextDefaults = PROVIDER_DEFAULTS[nextProvider];
-      state.apiDraft.provider = nextProvider;
-      if (!state.apiDraft.model || state.apiDraft.model === prevDefaults.model) {
-        state.apiDraft.model = nextDefaults.model;
-      }
-      if (nextProvider === 'openai' && !state.apiDraft.baseUrl) {
-        state.apiDraft.baseUrl = nextDefaults.baseUrl;
-      }
-      renderAll();
-    }
   };
 
   const onKeyDown = (event) => {
@@ -2324,8 +1592,6 @@ export function renderSandboxView(container, ctx = {}, params = {}) {
         return;
       }
       if (!isLocalStoreUpdate) {
-        const snap = getStoreSnapshot();
-        state.apiDraft = { ...snap.apiConfig };
         renderAll();
       }
     });
